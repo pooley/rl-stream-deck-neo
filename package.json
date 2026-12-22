@@ -9,10 +9,12 @@
   },
   "scripts": {
     "typecheck": "tsc",
+    "preview": "node tools/preview.ts",
     "test": "node --test \"test/**/*.test.ts\"",
     "check": "npm run typecheck && npm test"
   },
   "devDependencies": {
+    "@elgato/schemas": "^0.7.0",
     "@types/node": "^24.19.5",
     "ajv": "^8.20.0",
     "typescript": "^7.1.2"

@@ -4,14 +4,14 @@ Shows your Rocket League MMR in the Infobar of the Elgato Stream Deck Neo: rank,
 
 ![Design preview of the Infobar, enlarged four times](docs/images/infobar-preview.png)
 
-*Design preview with made-up data and a placeholder emblem. The plugin will use the emblems of the folder you choose.*
+*Preview with made-up data and the fallback emblem. The font on the device will differ.*
 
 ## Status
 
 Early development: **there is nothing to install yet.**
 
 - [x] Data protocol: schema, examples and validation
-- [ ] Infobar display and rank emblems
+- [x] Infobar display and rank emblems, not yet tried on a real Neo
 - [ ] WebSocket connection
 - [ ] Settings panel and HTTP connection
 - [ ] First installable release
@@ -21,6 +21,10 @@ Planned after that: a generic button that sends a command to your own system.
 ## How it works
 
 The plugin never fetches your MMR. It connects to a data provider that you run, and displays what the provider sends. Any program can be a provider, in any language, as long as it sends messages in the [`rl-mmr` format](docs/protocol.md).
+
+## Rank emblems
+
+The plugin ships no Rocket League artwork. You choose a folder of your own, with one PNG, SVG or JPEG file per rank. See [Rank emblems](docs/emblems.md).
 
 ## Requirements
 
@@ -36,12 +40,16 @@ npm install
 npm run check
 ```
 
-`npm run check` runs the type checker and the tests.
+`npm run check` runs the type checker and the tests. `npm run preview -- "path/to/emblems"` draws every state of the Infobar in `dist/preview.html`; the folder is optional.
 
 | Folder | Content |
 |---|---|
 | `protocol/v1/` | JSON schema, valid and invalid examples |
 | `src/protocol/` | Validation used by the plugin |
+| `src/render/` | From a snapshot to the values of the Infobar layout |
+| `src/emblems/` | Reading of the emblem folder |
+| `com.pooley.rl-stream-deck-neo.sdPlugin/` | What will be installed, layout only for now |
+| `tools/` | Preview |
 | `test/` | Tests |
 | `docs/` | Documentation |
 

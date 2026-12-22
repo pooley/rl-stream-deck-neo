@@ -135,6 +135,11 @@ function readSnapshot(value: unknown): Snapshot {
   };
 }
 
+/** The graph is only trustworthy when its last point is the current MMR. */
+export function hasConsistentHistory({ mmr, session }: Snapshot): boolean {
+  return session.history.length === 0 || session.history.at(-1) === mmr;
+}
+
 /** Validates one message. An invalid message is rejected as a whole. */
 export function parseSnapshot(text: string): ParseResult {
   let value: unknown;
@@ -145,9 +150,7 @@ export function parseSnapshot(text: string): ParseResult {
   }
   try {
     const snapshot = readSnapshot(value);
-    const { history } = snapshot.session;
-    const mismatch = history.length > 0 && history.at(-1) !== snapshot.mmr;
-    return { ok: true, snapshot, warnings: mismatch ? ["history-mismatch"] : [] };
+    return { ok: true, snapshot, warnings: hasConsistentHistory(snapshot) ? [] : ["history-mismatch"] };
   } catch (error) {
     if (!(error instanceof Rejection)) throw error;
     return { ok: false, code: error.code, path: error.path, message: error.message };

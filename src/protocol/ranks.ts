@@ -12,9 +12,31 @@ export const RANK_IDS = [
 ] as const;
 
 export type RankId = (typeof RANK_IDS)[number];
+export type Tier = RankId extends infer Id ? (Id extends `${infer T}_${1 | 2 | 3}` ? T : Id) : never;
 
 const KNOWN: ReadonlySet<unknown> = new Set(RANK_IDS);
 
+const TIER_INITIALS: Record<Tier, string> = {
+  unranked: "NA",
+  bronze: "B",
+  silver: "S",
+  gold: "G",
+  platinum: "P",
+  diamond: "D",
+  champion: "C",
+  grand_champion: "GC",
+  supersonic_legend: "SSL",
+};
+
 export function isRankId(value: unknown): value is RankId {
   return KNOWN.has(value);
+}
+
+export function tierOf(id: RankId): Tier {
+  return id.replace(/_[123]$/, "") as Tier;
+}
+
+/** Short name: "D2", "GC1", "SSL". */
+export function shortName(id: RankId): string {
+  return TIER_INITIALS[tierOf(id)] + (/_([123])$/.exec(id)?.[1] ?? "");
 }

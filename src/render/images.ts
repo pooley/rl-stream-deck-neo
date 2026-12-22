@@ -1,0 +1,81 @@
+import type { Tier } from "../protocol/ranks.ts";
+
+export const GAIN = "#2ee64a";
+export const LOSS = "#ff4a4a";
+export const NEUTRAL = "#8a8a96";
+
+export const TIER_COLORS: Record<Tier, string> = {
+  unranked: "#9aa0aa",
+  bronze: "#d08a55",
+  silver: "#b8c0cc",
+  gold: "#f0c040",
+  platinum: "#5fd4e0",
+  diamond: "#5b9bff",
+  champion: "#b08cff",
+  grand_champion: "#ff6b6b",
+  supersonic_legend: "#f0c8ff",
+};
+
+const GRAPH = { width: 105, height: 30, top: 3, bottom: 26, fade: 28 };
+
+function svg(width: number, height: number, content: string): string {
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${content}</svg>`;
+}
+
+/** Progress graph, or null when there are not enough points to draw a line. */
+export function graph(history: readonly number[], color: string): string | null {
+  if (history.length < 2) return null;
+  const { width, height, top, bottom, fade } = GRAPH;
+  const low = Math.min(...history);
+  const range = Math.max(...history) - low;
+  const line = history
+    .map((mmr, i) => {
+      const x = (i * width) / (history.length - 1);
+      const y = range === 0 ? (top + bottom) / 2 : bottom - ((mmr - low) * (bottom - top)) / range;
+      return `${x.toFixed(1)} ${y.toFixed(1)}`;
+    })
+    .join("L");
+  // The fade is a black gradient laid over the graph: simpler to support than an SVG mask.
+  return svg(
+    width,
+    height,
+    `<defs><linearGradient id="fill" x1="0" y1="0" x2="0" y2="1">` +
+      `<stop offset="0" stop-color="${color}" stop-opacity="0.5"/><stop offset="1" stop-color="${color}" stop-opacity="0.05"/></linearGradient>` +
+      `<linearGradient id="fade" x1="0" y1="0" x2="1" y2="0">` +
+      `<stop offset="0" stop-color="#000000" stop-opacity="1"/><stop offset="1" stop-color="#000000" stop-opacity="0"/></linearGradient></defs>` +
+      `<path d="M${line}L${width} ${height}L0 ${height}Z" fill="url(#fill)"/>` +
+      `<path d="M${line}" fill="none" stroke="${color}" stroke-width="1.5" stroke-linejoin="round"/>` +
+      `<rect x="0" y="0" width="${fade}" height="${height}" fill="url(#fade)"/>`,
+  );
+}
+
+/** Up and down arrows, with only the direction of the change lit. */
+export function arrows(change: number): string {
+  const off = "#333333";
+  return svg(
+    12,
+    35,
+    `<path d="M1 7h10l-5-6z" fill="${change > 0 ? GAIN : off}"/><path d="M1 28h10l-5 6z" fill="${change < 0 ? LOSS : off}"/>`,
+  );
+}
+
+export function divisionDots(division: number): string {
+  const dots = [1, 2, 3, 4].map(
+    (n) => `<circle cx="${n * 5 - 2.5}" cy="2.5" r="1.5" fill="${n <= division ? "#ffffff" : "#555555"}"/>`,
+  );
+  return svg(20, 5, dots.join(""));
+}
+
+/** Shown when the emblem folder has no usable file for the rank. */
+export function fallbackEmblem(color: string): string {
+  return svg(
+    28,
+    28,
+    `<path d="M14 2l11 6v12l-11 6-11-6V8z" fill="${color}" fill-opacity="0.2" stroke="${color}" stroke-width="2"/>` +
+      `<path d="M14 8l5 6-5 6-5-6z" fill="#ffffff"/>`,
+  );
+}
+
+export function linkLostDot(): string {
+  return svg(4, 4, `<circle cx="2" cy="2" r="2" fill="#ff9a2e"/>`);
+}
