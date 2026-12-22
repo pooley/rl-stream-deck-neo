@@ -60,17 +60,15 @@ The whole `session` object is optional.
 
 ## Transport
 
-WebSocket is implemented. HTTP is planned, and this is what it will expect.
-
 | | WebSocket (preferred) | HTTP |
 |---|---|---|
 | Start | Send a snapshot as soon as the plugin connects | Answer `GET` with a snapshot |
 | Updates | Send a snapshot at each change | Read every 5 s by default |
+| Bandwidth | Nothing to send without a change | `ETag` and `304 Not Modified` are supported |
 | Connection lost | Closed, or no answer to a ping within 10 s | 3 failures in a row |
-| Largest message | 64 KB | Same |
 | Retry | After 1 s, then increasing up to 30 s | Same |
 
-A token, if you use one, arrives in the `Authorization: Bearer` header.
+A WebSocket message can be 64 KB at most. A token, if you use one, arrives in the `Authorization: Bearer` header.
 
 See [`examples/provider.ts`](../examples/provider.ts) for a minimal provider.
 

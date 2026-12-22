@@ -1,5 +1,5 @@
-import { SingletonAction, type WillAppearEvent } from "@elgato/streamdeck";
-import { buildFeedback, type Display } from "../render/feedback.ts";
+import streamDeck, { SingletonAction, type WillAppearEvent } from "@elgato/streamdeck";
+import { buildFeedback, type Display, type Feedback } from "../render/feedback.ts";
 
 const LAYOUT = "layouts/infobar.json";
 /** Elgato recommends 10 updates per second at most. */
@@ -22,14 +22,14 @@ export class InfobarAction extends SingletonAction {
     // The new copy may show something newer than the others: the next refresh must reach them all.
     this.#sent = "";
     await action.setFeedbackLayout(LAYOUT);
-    await action.setFeedback(buildFeedback(this.#getDisplay()));
+    await action.setFeedback(this.#feedback());
   }
 
   /** Redraws soon. Calls that come close together are merged. */
   refresh(): void {
     this.#timer ??= setTimeout(() => {
       this.#timer = undefined;
-      const feedback = buildFeedback(this.#getDisplay());
+      const feedback = this.#feedback();
       const content = JSON.stringify(feedback);
       if (content === this.#sent) return;
       this.#sent = content;
@@ -37,5 +37,10 @@ export class InfobarAction extends SingletonAction {
         if (visible.isNeoInfobar()) void visible.setFeedback(feedback);
       }
     }, MIN_INTERVAL);
+  }
+
+  #feedback(): Feedback {
+    const language = streamDeck.info.application.language === "fr" ? "fr" : "en";
+    return buildFeedback(this.#getDisplay(), language);
   }
 }

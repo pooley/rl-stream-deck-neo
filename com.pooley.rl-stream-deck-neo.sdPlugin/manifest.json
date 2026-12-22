@@ -15,6 +15,7 @@
       "Name": "MMR",
       "Tooltip": "Rank, MMR and session progress",
       "Icon": "imgs/mmr",
+      "PropertyInspectorPath": "ui/settings.html",
       "Controllers": ["Neo"],
       "UserTitleEnabled": false,
       "States": [{ "Image": "imgs/mmr" }]

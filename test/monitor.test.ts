@@ -11,7 +11,7 @@ function setup() {
   let listener!: SourceListener;
   const monitor = new Monitor(() => {});
   const source = { start: (l: SourceListener) => void (listener = l), stop: () => {} };
-  const text = () => (monitor.display.kind === "message" ? monitor.display.text : null);
+  const text = () => (monitor.display.kind === "message" ? monitor.display.id : null);
   const shown = () => {
     assert.ok(monitor.display.kind === "snapshot");
     return monitor.display;
@@ -21,19 +21,22 @@ function setup() {
 }
 
 test("explains why there is nothing to show yet", () => {
-  assert.deepEqual(new Monitor(() => {}).display, { kind: "message", text: "Set up the source" });
+  assert.deepEqual(new Monitor(() => {}).display, { kind: "message", id: "no-source" });
   const { listener, text } = setup();
-  assert.equal(text(), "Connecting…");
+  assert.equal(text(), "connecting");
   listener.onMessage("{");
-  assert.equal(text(), "Invalid data");
+  assert.equal(text(), "invalid-data");
 });
 
 test("keeps the last values through a cut, until a new message", () => {
-  const { listener, shown } = setup();
+  const { monitor, listener, shown } = setup();
+  assert.equal(monitor.link, "connecting");
   listener.onMessage(example("valid/full"));
+  assert.equal(monitor.link, "connected");
   assert.equal(shown().linkLost, false);
   listener.onDown();
   assert.equal(shown().linkLost, true);
+  assert.equal(monitor.link, "lost");
   assert.equal(shown().snapshot.mmr, 1131);
   listener.onMessage(example("valid/supersonic-legend"));
   assert.equal(shown().linkLost, false);
@@ -53,7 +56,7 @@ test("refuses another major version, then recovers", () => {
   const { listener, text, shown } = setup();
   listener.onMessage(example("valid/full"));
   listener.onMessage(example("invalid/incompatible-version"));
-  assert.equal(text(), "Incompatible protocol");
+  assert.equal(text(), "incompatible");
   listener.onMessage(example("valid/full"));
   assert.equal(shown().snapshot.mmr, 1131);
 });
@@ -62,5 +65,5 @@ test("forgets the previous source", () => {
   const { monitor, source, listener, text } = setup();
   listener.onMessage(example("valid/full"));
   monitor.setSource(source);
-  assert.equal(text(), "Connecting…");
+  assert.equal(text(), "connecting");
 });

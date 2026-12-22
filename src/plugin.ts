@@ -1,50 +1,59 @@
 import streamDeck from "@elgato/streamdeck";
 import { InfobarAction } from "./actions/infobar.ts";
-import { openEmblemFolder } from "./emblems/folder.ts";
-import type { Source } from "./sources/source.ts";
-import { WebSocketSource } from "./sources/websocket.ts";
+import { openEmblemFolder, type EmblemFolder } from "./emblems/folder.ts";
+import { sendEmblems, sendSettings, sendStatus, type PanelRequest, type Settings } from "./panel.ts";
+import { createSource } from "./sources/create.ts";
 import { Monitor } from "./state/monitor.ts";
 
-/** Shared by every action. Global settings are not part of exported profiles, so the token stays private. */
-type Settings = {
-  /** Address of the provider, ws:// or wss://. */
-  url?: string;
-  token?: string;
-  emblemFolder?: string;
-};
-
-const monitor: Monitor = new Monitor(() => infobar.refresh());
+const monitor: Monitor = new Monitor(() => {
+  infobar.refresh();
+  reportStatus();
+});
 const infobar = new InfobarAction(() => monitor.display);
-let current: Settings = {};
+let settings: Settings = {};
+let folder: EmblemFolder | null = null;
 
-function createSource({ url, token }: Settings): Source | null {
-  if (!url) return null;
-  if (!URL.canParse(url) || !/^wss?:$/.test(new URL(url).protocol)) {
-    streamDeck.logger.warn("The provider address must start with ws:// or wss://");
-    return null;
-  }
-  const address = new URL(url);
-  address.hash = "";
-  return new WebSocketSource(address.href, token ? { token } : {});
+function reportStatus(): void {
+  const badAddress = monitor.link === "none" && Boolean(settings.url);
+  sendStatus(badAddress ? "bad-address" : monitor.link, monitor.lastResult);
 }
 
-async function loadEmblems(directory: string | undefined): Promise<void> {
-  const folder = directory ? await openEmblemFolder(directory) : null;
-  if (current.emblemFolder !== directory) return;
-  if (folder && !folder.ok) streamDeck.logger.warn(`Emblem folder: ${folder.error}`);
-  monitor.setEmblems(folder?.ok ? folder.emblems : null);
+async function loadEmblems(): Promise<void> {
+  const directory = settings.emblemFolder;
+  const opened = directory ? await openEmblemFolder(directory) : null;
+  // Another folder was chosen in the meantime.
+  if (settings.emblemFolder !== directory) return;
+  folder = opened;
+  monitor.setEmblems(opened?.ok ? opened.emblems : null);
+  sendEmblems(opened);
 }
 
-function apply(settings: Settings): void {
-  const previous = current;
-  current = settings;
-  if (settings.emblemFolder !== previous.emblemFolder) void loadEmblems(settings.emblemFolder);
-  if (settings.url !== previous.url || settings.token !== previous.token) {
-    monitor.setSource(createSource(settings));
+function apply(next: Settings): void {
+  const previous = settings;
+  settings = next;
+  if (next.emblemFolder !== previous.emblemFolder) void loadEmblems();
+  if (next.url !== previous.url || next.token !== previous.token || next.pollSeconds !== previous.pollSeconds) {
+    monitor.setSource(createSource(next));
   }
 }
 
 streamDeck.actions.registerAction(infobar);
-streamDeck.settings.onDidReceiveGlobalSettings<Settings>(({ settings }) => apply(settings));
+streamDeck.settings.onDidReceiveGlobalSettings<Settings>((event) => apply(event.settings));
+streamDeck.ui.onSendToPlugin<PanelRequest>(({ payload }) => {
+  switch (payload.type) {
+    case "ready":
+      sendSettings(settings);
+      reportStatus();
+      sendEmblems(folder);
+      break;
+    case "save":
+      apply(payload.settings);
+      void streamDeck.settings.setGlobalSettings(payload.settings);
+      break;
+    case "reload-emblems":
+      void loadEmblems();
+      break;
+  }
+});
 await streamDeck.connect();
 apply(await streamDeck.settings.getGlobalSettings<Settings>());

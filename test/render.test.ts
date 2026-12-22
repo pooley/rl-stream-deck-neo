@@ -102,7 +102,8 @@ test("prefers the emblem of the folder to the fallback", () => {
 });
 
 test("a message replaces everything else", () => {
-  assert.deepEqual(visible(buildFeedback({ kind: "message", text: "Connecting…" })), ["message"]);
+  assert.deepEqual(visible(buildFeedback({ kind: "message", id: "connecting" })), ["message"]);
+  assert.equal(value(buildFeedback({ kind: "message", id: "connecting" }, "fr"), "message"), "Connexion…");
 });
 
 test("draws a flat line for a constant MMR", () => {

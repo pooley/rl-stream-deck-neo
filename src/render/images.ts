@@ -5,15 +5,15 @@ export const LOSS = "#ff4a4a";
 export const NEUTRAL = "#8a8a96";
 
 export const TIER_COLORS: Record<Tier, string> = {
-  unranked: "#9aa0aa",
-  bronze: "#d08a55",
-  silver: "#b8c0cc",
-  gold: "#f0c040",
-  platinum: "#5fd4e0",
-  diamond: "#5b9bff",
-  champion: "#b08cff",
-  grand_champion: "#ff6b6b",
-  supersonic_legend: "#f0c8ff",
+  unranked: "#8a8a8a",
+  bronze: "#b66e2e",
+  silver: "#bfc3c7",
+  gold: "#e8c94d",
+  platinum: "#69c5e8",
+  diamond: "#1d7bff",
+  champion: "#a46af2",
+  grand_champion: "#e91e4d",
+  supersonic_legend: "#f5f5f5",
 };
 
 const GRAPH = { width: 105, height: 30, top: 3, bottom: 26, fade: 28 };

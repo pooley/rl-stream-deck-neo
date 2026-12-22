@@ -12,9 +12,27 @@ import {
   TIER_COLORS,
 } from "./images.ts";
 
+const MESSAGES = {
+  en: {
+    "no-source": "Set up the source",
+    connecting: "Connecting…",
+    "invalid-data": "Invalid data",
+    incompatible: "Incompatible protocol",
+  },
+  fr: {
+    "no-source": "Configurer la source",
+    connecting: "Connexion…",
+    "invalid-data": "Données invalides",
+    incompatible: "Protocole incompatible",
+  },
+};
+
+export type MessageId = keyof typeof MESSAGES.en;
+export type Language = keyof typeof MESSAGES;
+
 /** What the Infobar has to show. */
 export type Display =
-  | { kind: "message"; text: string }
+  | { kind: "message"; id: MessageId }
   | {
       kind: "snapshot";
       snapshot: Snapshot;
@@ -51,7 +69,7 @@ function changeColor(value: number): string {
  * depends on the width of their neighbour exist once per width ("losses-1",
  * "losses-2"...) and only the right one is enabled.
  */
-export function buildFeedback(display: Display): Feedback {
+export function buildFeedback(display: Display, language: Language = "en"): Feedback {
   const feedback = Object.fromEntries(
     ITEM_KEYS.map((key) => [key, { enabled: false }]),
   ) as Feedback;
@@ -62,7 +80,7 @@ export function buildFeedback(display: Display): Feedback {
   };
 
   if (display.kind === "message") {
-    show("message", display.text);
+    show("message", MESSAGES[language][display.id]);
     return feedback;
   }
 

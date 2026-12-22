@@ -48,12 +48,12 @@ test("the built plugin displays what the provider sends", { timeout: 20_000 }, a
 
   const [deck] = (await once(app, "connection")) as [WebSocket];
   const commands: Command[] = [];
-  const settings = { url: `ws://127.0.0.1:${portOf(provider)}` };
+  const url = `ws://127.0.0.1:${portOf(provider)}`;
   deck.on("message", (data) => {
     const command: Command = JSON.parse(data.toString());
     commands.push(command);
     if (command.event === "getGlobalSettings") {
-      deck.send(JSON.stringify({ event: "didReceiveGlobalSettings", id: command.id, payload: { settings } }));
+      deck.send(JSON.stringify({ event: "didReceiveGlobalSettings", id: command.id, payload: { settings: {} } }));
     }
   });
   const waitFor = async (match: (command: Command) => boolean): Promise<Command> => {
@@ -77,6 +77,23 @@ test("the built plugin displays what the provider sends", { timeout: 20_000 }, a
   const layout = await waitFor(({ event }) => event === "setFeedbackLayout");
   assert.equal(layout.context, "infobar");
   assert.equal(layout.payload?.layout, "layouts/infobar.json");
+  await waitFor((c) => c.event === "setFeedback" && c.payload?.message?.value === "Set up the source");
+
+  // The settings panel opens, then saves an address.
+  const panel = { action: "com.pooley.rl-stream-deck-neo.mmr", context: "infobar", device: "neo" };
+  const fromPanel = (payload: object) => deck.send(JSON.stringify({ event: "sendToPlugin", ...panel, payload }));
+  const toPanel = (type: string, match: (payload: Record<string, any>) => boolean) =>
+    waitFor((c) => c.event === "sendToPropertyInspector" && c.payload?.type === type && match(c.payload));
+  deck.send(JSON.stringify({ event: "propertyInspectorDidAppear", ...panel }));
+  fromPanel({ type: "ready" });
+  await toPanel("settings", () => true);
+  await toPanel("status", ({ link }) => link === "none");
+  fromPanel({ type: "save", settings: { url: "127.0.0.1" } });
+  await toPanel("status", ({ link }) => link === "bad-address");
+  fromPanel({ type: "save", settings: { url } });
+  await waitFor((c) => c.event === "setGlobalSettings" && c.payload?.url === url);
+  await toPanel("status", ({ link }) => link === "connected");
+
   const feedback = await waitFor((c) => c.event === "setFeedback" && c.payload?.mmr?.value === "1131");
   assert.equal(feedback.payload?.rank.value, "D2");
 
@@ -84,4 +101,5 @@ test("the built plugin displays what the provider sends", { timeout: 20_000 }, a
   for (const client of provider.clients) client.terminate();
   provider.close();
   await waitFor((c) => c.event === "setFeedback" && c.payload?.link?.enabled === true);
+  await toPanel("status", ({ link }) => link === "lost");
 });

@@ -60,7 +60,7 @@ const states: Record<string, Display> = {
   "Longer playlist name": display(snapshot("platinum_3", 4, "MAIN", "hoops", [820, 829, 838], 2, 0)),
   "Connection lost": display(snapshot("champion_1", 2, "ALT", "3s", gains, 9, 3), true),
   "Unknown MMR": display({ ...snapshot("unranked", null, "ALT", "1s", [0], 2, 1), mmr: null }),
-  "Message": { kind: "message", text: "Connecting…" },
+  "Message": { kind: "message", id: "connecting" },
 };
 
 const escape = (text: string): string => text.replace(/&/g, "&amp;").replace(/</g, "&lt;");

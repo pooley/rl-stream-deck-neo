@@ -4,6 +4,8 @@ import { parseSnapshot, type ParseResult, type Snapshot } from "../protocol/snap
 import type { Display } from "../render/feedback.ts";
 import type { Source } from "../sources/source.ts";
 
+export type Link = "none" | "connecting" | "connected" | "lost";
+
 /** Follows one source and says what the Infobar must display. */
 export class Monitor {
   readonly #onChange: () => void;
@@ -11,7 +13,9 @@ export class Monitor {
   #emblems: Record<RankId, Emblem> | null = null;
   #snapshot: Snapshot | null = null;
   #lastResult: ParseResult | null = null;
+  /** The last valid message came through the current connection. */
   #live = false;
+  #link: Link = "none";
 
   constructor(onChange: () => void) {
     this.#onChange = onChange;
@@ -20,6 +24,11 @@ export class Monitor {
   /** Result of the last message, for the settings panel. */
   get lastResult(): ParseResult | null {
     return this.#lastResult;
+  }
+
+  /** State of the connection, for the settings panel. */
+  get link(): Link {
+    return this.#link;
   }
 
   setEmblems(emblems: Record<RankId, Emblem> | null): void {
@@ -34,10 +43,12 @@ export class Monitor {
     this.#snapshot = null;
     this.#lastResult = null;
     this.#live = false;
+    this.#link = source ? "connecting" : "none";
     source?.start({
       onMessage: (text) => this.#receive(text),
       onDown: () => {
         this.#live = false;
+        this.#link = "lost";
         this.#onChange();
       },
     });
@@ -45,13 +56,13 @@ export class Monitor {
   }
 
   get display(): Display {
-    if (!this.#source) return { kind: "message", text: "Set up the source" };
+    if (!this.#source) return { kind: "message", id: "no-source" };
     const result = this.#lastResult;
     if (result && !result.ok && result.code === "incompatible-version") {
-      return { kind: "message", text: "Incompatible protocol" };
+      return { kind: "message", id: "incompatible" };
     }
     if (!this.#snapshot) {
-      return { kind: "message", text: result ? "Invalid data" : "Connecting…" };
+      return { kind: "message", id: result ? "invalid-data" : "connecting" };
     }
     const emblem = this.#snapshot.rank && this.#emblems?.[this.#snapshot.rank.id];
     return {
@@ -63,6 +74,7 @@ export class Monitor {
   }
 
   #receive(text: string): void {
+    this.#link = "connected";
     this.#lastResult = parseSnapshot(text);
     if (this.#lastResult.ok) {
       this.#snapshot = this.#lastResult.snapshot;

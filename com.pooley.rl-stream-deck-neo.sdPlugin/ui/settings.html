@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Settings</title>
+    <link rel="stylesheet" href="settings.css" />
+    <script src="settings.js" defer></script>
+  </head>
+  <body>
+    <label for="url" data-text="address"></label>
+    <input id="url" type="text" spellcheck="false" placeholder="ws://127.0.0.1:8765" />
+    <p id="status" role="status"></p>
+    <p id="problem" class="warning" hidden></p>
+
+    <div id="poll" hidden>
+      <label for="pollSeconds" data-text="poll"></label>
+      <input id="pollSeconds" type="number" min="2" step="1" placeholder="5" />
+    </div>
+
+    <label for="token" data-text="token"></label>
+    <input id="token" type="password" autocomplete="off" />
+
+    <label for="emblemFolder" data-text="folder"></label>
+    <input id="emblemFolder" type="text" spellcheck="false" />
+    <div class="buttons">
+      <label class="button" for="emblemFile" data-text="pick"></label>
+      <input id="emblemFile" type="file" accept=".png,.svg,.jpg,.jpeg" />
+      <button id="reload" type="button" data-text="reload"></button>
+    </div>
+    <p data-text="pickHelp"></p>
+    <p id="folderError" class="warning" hidden></p>
+    <div id="emblems"></div>
+  </body>
+</html>

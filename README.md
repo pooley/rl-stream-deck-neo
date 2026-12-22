@@ -13,7 +13,8 @@ Early development: **there is nothing to install yet.**
 - [x] Data protocol: schema, examples and validation
 - [x] Infobar display and rank emblems, not yet tried on a real Neo
 - [x] WebSocket connection, with automatic recovery
-- [ ] Settings panel and HTTP connection
+- [x] Settings panel and HTTP connection
+- [ ] Trial in the Stream Deck app, on a real Neo
 - [ ] First installable release
 
 Planned after that: a generic button that sends a command to your own system.
@@ -21,6 +22,10 @@ Planned after that: a generic button that sends a command to your own system.
 ## How it works
 
 The plugin never fetches your MMR. It connects to a data provider that you run, and displays what the provider sends. Any program can be a provider, in any language, as long as it sends messages in the [`rl-mmr` format](docs/protocol.md).
+
+## Configuration
+
+Everything is set from the panel of the action in the Stream Deck app. See [Configuration](docs/configuration.md).
 
 ## Rank emblems
 
