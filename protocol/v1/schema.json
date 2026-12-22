@@ -1,0 +1,163 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "rl-mmr 1.x snapshot",
+  "description": "Everything the Infobar displays, sent in full with every message. Unknown fields are ignored.",
+  "type": "object",
+  "required": [
+    "protocol",
+    "version",
+    "account",
+    "playlist",
+    "mmr"
+  ],
+  "properties": {
+    "protocol": {
+      "const": "rl-mmr"
+    },
+    "version": {
+      "description": "major.minor. This schema describes major version 1.",
+      "type": "string",
+      "pattern": "^0*1\\.\\d+$"
+    },
+    "updatedAt": {
+      "description": "When the values were read, in UTC.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^\\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\\d|3[01])T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$"
+    },
+    "stale": {
+      "description": "True when the provider knows its values are outdated.",
+      "type": "boolean",
+      "default": false
+    },
+    "account": {
+      "description": "Account name, displayed as is.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 8,
+      "pattern": "^\\S(?:.*\\S)?$"
+    },
+    "playlist": {
+      "description": "Playlist name, displayed as is.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 8,
+      "pattern": "^\\S(?:.*\\S)?$"
+    },
+    "rank": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "enum": [
+            "unranked",
+            "bronze_1",
+            "bronze_2",
+            "bronze_3",
+            "silver_1",
+            "silver_2",
+            "silver_3",
+            "gold_1",
+            "gold_2",
+            "gold_3",
+            "platinum_1",
+            "platinum_2",
+            "platinum_3",
+            "diamond_1",
+            "diamond_2",
+            "diamond_3",
+            "champion_1",
+            "champion_2",
+            "champion_3",
+            "grand_champion_1",
+            "grand_champion_2",
+            "grand_champion_3",
+            "supersonic_legend"
+          ]
+        },
+        "division": {
+          "description": "Ignored for unranked and supersonic_legend.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "maximum": 4
+        }
+      }
+    },
+    "mmr": {
+      "description": "Current MMR, null when unknown. Never send 0 for unknown.",
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 9999
+    },
+    "session": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "delta": {
+          "description": "Current MMR minus the MMR at the start of the session.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": -9999,
+          "maximum": 9999
+        },
+        "lastDelta": {
+          "description": "Latest MMR change.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": -9999,
+          "maximum": 9999
+        },
+        "wins": {
+          "description": "Wins in the session.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 9999
+        },
+        "losses": {
+          "description": "Losses in the session.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 9999
+        },
+        "history": {
+          "description": "MMR values of the session, oldest to newest. The last one must equal mmr, otherwise the graph is hidden.",
+          "type": [
+            "array",
+            "null"
+          ],
+          "maxItems": 200,
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9999
+          }
+        }
+      }
+    }
+  }
+}

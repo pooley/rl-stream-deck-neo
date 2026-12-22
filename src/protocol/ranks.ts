@@ -1,0 +1,20 @@
+/** Standard rank ids, lowest to highest. They also name the emblem files. */
+export const RANK_IDS = [
+  "unranked",
+  "bronze_1", "bronze_2", "bronze_3",
+  "silver_1", "silver_2", "silver_3",
+  "gold_1", "gold_2", "gold_3",
+  "platinum_1", "platinum_2", "platinum_3",
+  "diamond_1", "diamond_2", "diamond_3",
+  "champion_1", "champion_2", "champion_3",
+  "grand_champion_1", "grand_champion_2", "grand_champion_3",
+  "supersonic_legend",
+] as const;
+
+export type RankId = (typeof RANK_IDS)[number];
+
+const KNOWN: ReadonlySet<unknown> = new Set(RANK_IDS);
+
+export function isRankId(value: unknown): value is RankId {
+  return KNOWN.has(value);
+}

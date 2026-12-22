@@ -1,0 +1,14 @@
+{
+  "protocol": "rl-mmr",
+  "version": "1.0",
+  "account": "MAIN",
+  "playlist": "2s",
+  "mmr": 1131,
+  "session": {
+    "history": [
+      1124,
+      null,
+      1131
+    ]
+  }
+}

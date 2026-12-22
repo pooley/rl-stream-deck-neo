@@ -1,0 +1,28 @@
+{
+  "protocol": "rl-mmr",
+  "version": "1.4",
+  "updatedAt": "2026-01-31T18:30:00Z",
+  "stale": false,
+  "account": "MAIN",
+  "playlist": "2s",
+  "rank": {
+    "id": "diamond_2",
+    "division": 3
+  },
+  "mmr": 1131,
+  "session": {
+    "delta": 7,
+    "lastDelta": 4,
+    "wins": 8,
+    "losses": 7,
+    "history": [
+      1124,
+      1130,
+      1127,
+      1131
+    ]
+  },
+  "futureField": {
+    "any": "value"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "protocol": "rl-mmr",
+  "version": "1.0",
+  "account": "MAIN",
+  "playlist": "2s",
+  "mmr": 1131,
+  "rank": {
+    "id": "champion_1",
+    "division": 1
+  },
+  "session": {
+    "delta": 0,
+    "lastDelta": null,
+    "wins": 0,
+    "losses": 0,
+    "history": [
+      1131
+    ]
+  }
+}
