@@ -12,7 +12,7 @@ Early development: **there is nothing to install yet.**
 
 - [x] Data protocol: schema, examples and validation
 - [x] Infobar display and rank emblems, not yet tried on a real Neo
-- [ ] WebSocket connection
+- [x] WebSocket connection, with automatic recovery
 - [ ] Settings panel and HTTP connection
 - [ ] First installable release
 
@@ -40,7 +40,9 @@ npm install
 npm run check
 ```
 
-`npm run check` runs the type checker and the tests. `npm run preview -- "path/to/emblems"` draws every state of the Infobar in `dist/preview.html`; the folder is optional.
+`npm run check` runs the type checker, builds the plugin, runs the tests and validates the package with the Elgato tools. `npm run preview -- "path/to/emblems"` draws every state of the Infobar in `dist/preview.html`; the folder is optional.
+
+`npm run example` starts a [demo provider](examples/provider.ts) that simulates a session. It is also a starting point for your own.
 
 | Folder | Content |
 |---|---|
@@ -48,7 +50,11 @@ npm run check
 | `src/protocol/` | Validation used by the plugin |
 | `src/render/` | From a snapshot to the values of the Infobar layout |
 | `src/emblems/` | Reading of the emblem folder |
-| `com.pooley.rl-stream-deck-neo.sdPlugin/` | What will be installed, layout only for now |
+| `com.pooley.rl-stream-deck-neo.sdPlugin/` | What gets installed |
+| `src/sources/` | Connections to a provider |
+| `src/state/` | What to display, depending on the data and the connection |
+| `src/actions/` | The only code tied to the Stream Deck SDK, with `src/plugin.ts` |
+| `examples/` | Demo provider |
 | `tools/` | Preview |
 | `test/` | Tests |
 | `docs/` | Documentation |

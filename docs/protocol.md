@@ -58,18 +58,21 @@ The whole `session` object is optional.
 - **Inconsistent history:** the last value of `session.history` must equal `mmr`. Otherwise the graph is hidden and the rest is displayed.
 - **Old values:** an MMR that is two hours old is normal when nobody plays. The display is dimmed when the connection is lost or `stale` is `true`, never because of the age alone.
 
-These are the target behaviors. Only validation is implemented so far.
-
 ## Transport
 
-Neither transport is implemented yet. This is what they will expect.
+WebSocket is implemented. HTTP is planned, and this is what it will expect.
 
 | | WebSocket (preferred) | HTTP |
 |---|---|---|
 | Start | Send a snapshot as soon as the plugin connects | Answer `GET` with a snapshot |
 | Updates | Send a snapshot at each change | Read every 5 s by default |
 | Connection lost | Closed, or no answer to a ping within 10 s | 3 failures in a row |
+| Largest message | 64 KB | Same |
 | Retry | After 1 s, then increasing up to 30 s | Same |
+
+A token, if you use one, arrives in the `Authorization: Bearer` header.
+
+See [`examples/provider.ts`](../examples/provider.ts) for a minimal provider.
 
 If your provider listens on your computer, refuse WebSocket connections that carry an `Origin` header you do not know. Otherwise any website you visit could read your data. The plugin does not send this header.
 

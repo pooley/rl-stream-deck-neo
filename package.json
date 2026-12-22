@@ -9,14 +9,25 @@
   },
   "scripts": {
     "typecheck": "tsc",
-    "preview": "node tools/preview.ts",
+    "build": "esbuild src/plugin.ts --bundle --platform=node --target=node24 --format=esm --outfile=com.pooley.rl-stream-deck-neo.sdPlugin/bin/plugin.js --banner:js=\"import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);\"",
+    "validate": "streamdeck validate com.pooley.rl-stream-deck-neo.sdPlugin",
+    "pretest": "npm run build",
     "test": "node --test \"test/**/*.test.ts\"",
-    "check": "npm run typecheck && npm test"
+    "check": "npm run typecheck && npm test && npm run validate",
+    "preview": "node tools/preview.ts",
+    "example": "node examples/provider.ts"
   },
   "devDependencies": {
+    "@elgato/cli": "^1.10.7",
     "@elgato/schemas": "^0.7.0",
     "@types/node": "^24.19.5",
+    "@types/ws": "^8.18.2",
     "ajv": "^8.20.0",
+    "esbuild": "^0.28.2",
     "typescript": "^7.1.2"
+  },
+  "dependencies": {
+    "@elgato/streamdeck": "^3.0.8",
+    "ws": "^8.23.4"
   }
 }
