@@ -1,7 +1,7 @@
 import { shortName, tierOf } from "../protocol/ranks.ts";
 import { hasConsistentHistory, type Snapshot } from "../protocol/snapshot.ts";
 import {
-  arrows,
+  arrow,
   divisionDots,
   fallbackEmblem,
   GAIN,
@@ -44,7 +44,7 @@ export type Display =
 /** Every item of layouts/infobar.json. */
 export const ITEM_KEYS = [
   "graph", "emblem", "rank", "division",
-  "account", "playlist", "context", "mmr", "arrows", "change",
+  "account", "playlist", "context", "mmr", "arrow", "change-up", "change-down", "change-flat",
   "wins-label", "wins",
   "losses-label-1", "losses-1", "losses-label-2", "losses-2",
   "start-1", "start-2", "start-3", "delta",
@@ -103,8 +103,9 @@ export function buildFeedback(display: Display, language: Language = "en"): Feed
   show("mmr", mmr === null ? "–" : String(mmr));
 
   if (session.lastDelta !== null) {
-    show("arrows", arrows(session.lastDelta));
-    show("change", String(Math.abs(session.lastDelta)), changeColor(session.lastDelta));
+    const direction = session.lastDelta === 0 ? "flat" : session.lastDelta > 0 ? "up" : "down";
+    if (direction !== "flat") show("arrow", arrow(direction));
+    show(`change-${direction}`, String(Math.abs(session.lastDelta)), changeColor(session.lastDelta));
   }
 
   if (session.wins !== null && session.losses !== null) {

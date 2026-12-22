@@ -67,16 +67,34 @@
       "font": { "size": 28, "weight": 700 }
     },
     {
-      "key": "arrows",
+      "key": "arrow",
       "type": "pixmap",
-      "rect": [106, 8, 12, 35],
+      "rect": [106, 20, 12, 20],
       "zOrder": 9
     },
     {
-      "key": "change",
+      "key": "change-up",
       "type": "text",
-      "rect": [100, 18, 24, 15],
+      "rect": [100, 27, 24, 15],
       "zOrder": 10,
+      "alignment": "center",
+      "color": "#ffffff",
+      "font": { "size": 13, "weight": 700 }
+    },
+    {
+      "key": "change-down",
+      "type": "text",
+      "rect": [100, 16, 24, 15],
+      "zOrder": 11,
+      "alignment": "center",
+      "color": "#ffffff",
+      "font": { "size": 13, "weight": 700 }
+    },
+    {
+      "key": "change-flat",
+      "type": "text",
+      "rect": [100, 23, 24, 15],
+      "zOrder": 12,
       "alignment": "center",
       "color": "#ffffff",
       "font": { "size": 13, "weight": 700 }
@@ -85,7 +103,7 @@
       "key": "wins-label",
       "type": "text",
       "rect": [125, 3, 11, 12],
-      "zOrder": 11,
+      "zOrder": 13,
       "alignment": "left",
       "color": "#2ee64a",
       "font": { "size": 10, "weight": 700 }
@@ -94,7 +112,7 @@
       "key": "wins",
       "type": "text",
       "rect": [135, 3, 20, 12],
-      "zOrder": 12,
+      "zOrder": 14,
       "alignment": "left",
       "color": "#ffffff",
       "font": { "size": 10, "weight": 700 }
@@ -103,7 +121,7 @@
       "key": "losses-label-1",
       "type": "text",
       "rect": [147, 3, 7, 12],
-      "zOrder": 13,
+      "zOrder": 15,
       "alignment": "left",
       "color": "#ff4a4a",
       "font": { "size": 10, "weight": 700 }
@@ -112,7 +130,7 @@
       "key": "losses-1",
       "type": "text",
       "rect": [153, 3, 20, 12],
-      "zOrder": 14,
+      "zOrder": 16,
       "alignment": "left",
       "color": "#ffffff",
       "font": { "size": 10, "weight": 700 }
@@ -121,7 +139,7 @@
       "key": "losses-label-2",
       "type": "text",
       "rect": [153, 3, 7, 12],
-      "zOrder": 15,
+      "zOrder": 17,
       "alignment": "left",
       "color": "#ff4a4a",
       "font": { "size": 10, "weight": 700 }
@@ -130,7 +148,7 @@
       "key": "losses-2",
       "type": "text",
       "rect": [159, 3, 20, 12],
-      "zOrder": 16,
+      "zOrder": 18,
       "alignment": "left",
       "color": "#ffffff",
       "font": { "size": 10, "weight": 700 }
@@ -139,7 +157,7 @@
       "key": "start-1",
       "type": "text",
       "rect": [184, 3, 28, 12],
-      "zOrder": 17,
+      "zOrder": 19,
       "alignment": "right",
       "color": "#ffffff",
       "font": { "size": 10, "weight": 700 }
@@ -148,7 +166,7 @@
       "key": "start-2",
       "type": "text",
       "rect": [178, 3, 28, 12],
-      "zOrder": 18,
+      "zOrder": 20,
       "alignment": "right",
       "color": "#ffffff",
       "font": { "size": 10, "weight": 700 }
@@ -157,7 +175,7 @@
       "key": "start-3",
       "type": "text",
       "rect": [172, 3, 28, 12],
-      "zOrder": 19,
+      "zOrder": 21,
       "alignment": "right",
       "color": "#ffffff",
       "font": { "size": 10, "weight": 700 }
@@ -166,7 +184,7 @@
       "key": "delta",
       "type": "text",
       "rect": [198, 3, 31, 12],
-      "zOrder": 20,
+      "zOrder": 22,
       "alignment": "right",
       "color": "#ffffff",
       "font": { "size": 10, "weight": 700 }
@@ -175,13 +193,13 @@
       "key": "link",
       "type": "pixmap",
       "rect": [226, 45, 4, 4],
-      "zOrder": 21
+      "zOrder": 23
     },
     {
       "key": "message",
       "type": "text",
       "rect": [8, 15, 216, 20],
-      "zOrder": 22,
+      "zOrder": 24,
       "alignment": "center",
       "color": "#ffffff",
       "font": { "size": 14, "weight": 700 }

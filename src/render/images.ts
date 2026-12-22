@@ -49,14 +49,10 @@ export function graph(history: readonly number[], color: string): string | null 
   );
 }
 
-/** Up and down arrows, with only the direction of the change lit. */
-export function arrows(change: number): string {
-  const off = "#333333";
-  return svg(
-    12,
-    35,
-    `<path d="M1 7h10l-5-6z" fill="${change > 0 ? GAIN : off}"/><path d="M1 28h10l-5 6z" fill="${change < 0 ? LOSS : off}"/>`,
-  );
+/** Arrow of the last change: above the number for a gain, below it for a loss. */
+export function arrow(direction: "up" | "down"): string {
+  const path = direction === "up" ? "M1 6h10L6 0z" : "M1 14h10l-5 6z";
+  return svg(12, 20, `<path d="${path}" fill="${direction === "up" ? GAIN : LOSS}"/>`);
 }
 
 export function divisionDots(division: number): string {

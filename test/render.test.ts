@@ -49,12 +49,12 @@ test("the layout and the renderer know the same items", () => {
 test("shows a full snapshot", () => {
   const feedback = render(example("full"));
   assert.deepEqual(visible(feedback), [
-    "graph", "emblem", "rank", "division", "account", "playlist", "mmr", "arrows", "change",
+    "graph", "emblem", "rank", "division", "account", "playlist", "mmr", "arrow", "change-up",
     "wins-label", "wins", "losses-label-1", "losses-1", "start-1", "delta",
   ]);
   assert.equal(value(feedback, "rank"), "D2");
   assert.equal(value(feedback, "mmr"), "1131");
-  assert.equal(value(feedback, "change"), "4");
+  assert.equal(value(feedback, "change-up"), "4");
   assert.equal(value(feedback, "start-1"), "1124");
   assert.equal(value(feedback, "delta"), "+7");
 });
@@ -67,7 +67,8 @@ test("moves the neighbours of longer numbers", () => {
   assert.equal(value(feedback, "losses-1"), null);
   assert.equal(value(feedback, "start-3"), "1239");
   assert.equal(value(feedback, "delta"), "−108");
-  assert.equal(value(feedback, "change"), "10");
+  assert.equal(value(feedback, "change-down"), "10");
+  assert.equal(value(feedback, "change-up"), null);
 });
 
 test("joins the account and a playlist name that is not two characters long", () => {
