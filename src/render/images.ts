@@ -68,8 +68,8 @@ export function glow(color: string): string {
     36,
     34,
     `<defs><radialGradient id="glow" gradientUnits="userSpaceOnUse" cx="18" cy="17" r="17">` +
-      `<stop offset="0" stop-color="${color}" stop-opacity="0.6"/><stop offset="0.4" stop-color="${color}" stop-opacity="0.42"/>` +
-      `<stop offset="0.7" stop-color="${color}" stop-opacity="0.14"/>` +
+      `<stop offset="0" stop-color="${color}" stop-opacity="0.35"/><stop offset="0.4" stop-color="${color}" stop-opacity="0.24"/>` +
+      `<stop offset="0.7" stop-color="${color}" stop-opacity="0.08"/>` +
       `<stop offset="1" stop-color="${color}" stop-opacity="0"/></radialGradient></defs>` +
       `<circle cx="18" cy="17" r="17" fill="url(#glow)"/>`,
   );
