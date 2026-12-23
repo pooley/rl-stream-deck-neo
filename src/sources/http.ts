@@ -68,7 +68,11 @@ export class HttpSource implements Source {
   async #read(): Promise<string | null> {
     const headers: Record<string, string> = { Accept: "application/json" };
     if (this.#token) headers.Authorization = `Bearer ${this.#token}`;
-    if (this.#etag) headers["If-None-Match"] = this.#etag;
+    if (this.#etag) {
+      headers["If-None-Match"] = this.#etag;
+      // fetch would add "no-cache" here, and some servers (Express) then never answer 304.
+      headers["Cache-Control"] = "max-age=0";
+    }
     const response = await fetch(this.#url, { headers, signal: AbortSignal.timeout(this.#timeout) });
     if (response.status === 304) return null;
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
