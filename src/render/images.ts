@@ -62,6 +62,19 @@ export function divisionDots(division: number): string {
   return svg(20, 5, dots.join(""));
 }
 
+/** Halo behind the emblem. A gradient, because SVG blur filters may not be supported. */
+export function glow(color: string): string {
+  return svg(
+    36,
+    34,
+    `<defs><radialGradient id="glow" gradientUnits="userSpaceOnUse" cx="18" cy="17" r="17">` +
+      `<stop offset="0" stop-color="${color}" stop-opacity="0.6"/><stop offset="0.4" stop-color="${color}" stop-opacity="0.42"/>` +
+      `<stop offset="0.7" stop-color="${color}" stop-opacity="0.14"/>` +
+      `<stop offset="1" stop-color="${color}" stop-opacity="0"/></radialGradient></defs>` +
+      `<circle cx="18" cy="17" r="17" fill="url(#glow)"/>`,
+  );
+}
+
 /** Shown when the emblem folder has no usable file for the rank. */
 export function fallbackEmblem(color: string): string {
   return svg(

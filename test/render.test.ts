@@ -49,7 +49,7 @@ test("the layout and the renderer know the same items", () => {
 test("shows a full snapshot", () => {
   const feedback = render(example("full"));
   assert.deepEqual(visible(feedback), [
-    "graph", "emblem", "rank", "division", "account", "playlist", "mmr", "arrow", "change-up",
+    "graph", "glow", "emblem", "rank", "division", "account", "playlist", "mmr", "arrow", "change-up",
     "wins-label", "wins", "losses-label-1", "losses-1", "start-1", "delta",
   ]);
   assert.equal(value(feedback, "rank"), "D2");

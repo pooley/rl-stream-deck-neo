@@ -5,6 +5,7 @@ import {
   divisionDots,
   fallbackEmblem,
   GAIN,
+  glow,
   graph,
   linkLostDot,
   LOSS,
@@ -43,7 +44,7 @@ export type Display =
 
 /** Every item of layouts/infobar.json. */
 export const ITEM_KEYS = [
-  "graph", "emblem", "rank", "division",
+  "graph", "glow", "emblem", "rank", "division",
   "account", "playlist", "context", "mmr", "arrow", "change-up", "change-down", "change-flat",
   "wins-label", "wins",
   "losses-label-1", "losses-1", "losses-label-2", "losses-2",
@@ -89,6 +90,7 @@ export function buildFeedback(display: Display, language: Language = "en"): Feed
   const tint = TIER_COLORS[rank ? tierOf(rank.id) : "unranked"];
 
   if (rank) {
+    show("glow", glow(tint));
     show("emblem", emblem ?? fallbackEmblem(tint));
     show("rank", shortName(rank.id), tint);
     if (rank.division !== null) show("division", divisionDots(rank.division));
