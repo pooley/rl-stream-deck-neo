@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Request Button</title>
+    <link rel="stylesheet" href="settings.css" />
+    <script src="button.js" defer></script>
+  </head>
+  <body>
+    <label for="url" data-text="address"></label>
+    <input id="url" type="text" spellcheck="false" placeholder="http://127.0.0.1:3000/toggle" />
+
+    <label for="method" data-text="method"></label>
+    <select id="method">
+      <option>POST</option>
+      <option>GET</option>
+      <option>PUT</option>
+      <option>PATCH</option>
+      <option>DELETE</option>
+    </select>
+
+    <div id="bodyField">
+      <label for="body" data-text="body"></label>
+      <textarea id="body" rows="3" spellcheck="false" placeholder='{ "enabled": true }'></textarea>
+      <p id="bodyError" class="warning" data-text="badBody" hidden></p>
+    </div>
+    <p id="outcome" role="status"></p>
+
+    <label for="statusUrl" data-text="statusUrl"></label>
+    <input id="statusUrl" type="text" spellcheck="false" placeholder="http://127.0.0.1:3000/status" />
+    <p data-text="statusHelp"></p>
+    <div id="fieldField">
+      <label for="statusField" data-text="statusField"></label>
+      <input id="statusField" type="text" spellcheck="false" placeholder="enabled" />
+      <label for="progressField" data-text="progressField"></label>
+      <input id="progressField" type="text" spellcheck="false" placeholder="timer" />
+      <p data-text="progressHelp"></p>
+    </div>
+
+    <p data-text="noSecret"></p>
+  </body>
+</html>

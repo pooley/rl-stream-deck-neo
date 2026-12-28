@@ -1,71 +1,27 @@
 /** Runs the built plugin against a stand-in for the Stream Deck app and a real provider. */
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { readFileSync } from "node:fs";
+import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import { fileURLToPath } from "node:url";
 import { test } from "node:test";
-import { setTimeout as delay } from "node:timers/promises";
-import { WebSocketServer, type WebSocket } from "ws";
+import { WebSocketServer } from "ws";
+import { startPlugin } from "./deck.ts";
 
-const folder = fileURLToPath(new URL("../com.pooley.rl-stream-deck-neo.sdPlugin", import.meta.url));
 const full = readFileSync(new URL("../protocol/v1/examples/valid/full.json", import.meta.url), "utf8");
-const portOf = (server: WebSocketServer): number => (server.address() as AddressInfo).port;
-
-interface Command {
-  event: string;
-  id?: string;
-  context?: string;
-  payload?: Record<string, any>;
-}
+const portOf = (server: WebSocketServer | Server): number => (server.address() as AddressInfo).port;
 
 test("the built plugin displays what the provider sends", { timeout: 20_000 }, async (t) => {
   const provider = new WebSocketServer({ host: "127.0.0.1", port: 0 });
   provider.on("connection", (client) => client.send(full));
-  const app = new WebSocketServer({ host: "127.0.0.1", port: 0 });
-  await Promise.all([once(provider, "listening"), once(app, "listening")]);
-
-  const info = {
-    application: { font: "", language: "en", platform: "windows", platformVersion: "11", version: "7.6.0" },
-    colors: {},
-    devicePixelRatio: 1,
-    devices: [{ id: "neo", name: "Neo", size: { columns: 4, rows: 2 }, type: 9 }],
-    plugin: { uuid: "com.pooley.rl-stream-deck-neo", version: "0.1.0.0" },
-  };
-  const plugin = spawn(
-    process.execPath,
-    ["bin/plugin.js", "-port", String(portOf(app)), "-pluginUUID", "test", "-registerEvent", "registerPlugin", "-info", JSON.stringify(info)],
-    { cwd: folder, stdio: ["ignore", "inherit", "inherit"] },
-  );
+  await once(provider, "listening");
   t.after(() => {
-    plugin.kill();
-    for (const server of [app, provider]) {
-      for (const client of server.clients) client.terminate();
-      server.close();
-    }
+    for (const client of provider.clients) client.terminate();
+    provider.close();
   });
-
-  const [deck] = (await once(app, "connection")) as [WebSocket];
-  const commands: Command[] = [];
   const url = `ws://127.0.0.1:${portOf(provider)}`;
-  deck.on("message", (data) => {
-    const command: Command = JSON.parse(data.toString());
-    commands.push(command);
-    if (command.event === "getGlobalSettings") {
-      deck.send(JSON.stringify({ event: "didReceiveGlobalSettings", id: command.id, payload: { settings: {} } }));
-    }
-  });
-  const waitFor = async (match: (command: Command) => boolean): Promise<Command> => {
-    for (let i = 0; i < 500; i++) {
-      const found = commands.find(match);
-      if (found) return found;
-      await delay(20);
-    }
-    throw new Error(`not received, got: ${commands.map((c) => c.event).join(", ")}`);
-  };
+  const { deck, waitFor } = await startPlugin(t);
 
-  await waitFor(({ event }) => event === "getGlobalSettings");
   deck.send(JSON.stringify({
     event: "willAppear",
     action: "com.pooley.rl-stream-deck-neo.mmr",
@@ -102,4 +58,105 @@ test("the built plugin displays what the provider sends", { timeout: 20_000 }, a
   provider.close();
   await waitFor((c) => c.event === "setFeedback" && c.payload?.link?.enabled === true);
   await toPanel("status", ({ link }) => link === "lost");
+});
+
+test("the button sends its request and follows the on/off state", { timeout: 20_000 }, async (t) => {
+  let enabled = false;
+  const server = createServer((request, response) => {
+    if (request.method === "POST") enabled = !enabled;
+    response.end(JSON.stringify({ enabled }));
+  }).listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => {
+    server.closeAllConnections();
+    server.close();
+  });
+  const url = `http://127.0.0.1:${portOf(server)}`;
+  // A phone running Stream Deck Mobile.
+  const { commands, waitFor, send } = await startPlugin(t);
+  send({ event: "deviceDidConnect", device: "phone", deviceInfo: { name: "Phone", size: { columns: 3, rows: 2 }, type: 3 } });
+  const key = { action: "com.pooley.rl-stream-deck-neo.button", context: "key", device: "phone" };
+  const event = (name: string, settings: object) =>
+    send({
+      event: name,
+      ...key,
+      payload: { controller: "Keypad", coordinates: { column: 0, row: 0 }, isInMultiAction: false, resources: {}, settings, state: 0 },
+    });
+  const settings = { url, statusUrl: url, statusField: "enabled" };
+
+  event("willAppear", settings);
+  await waitFor((c) => c.event === "setState" && c.context === "key" && c.payload?.state === 0);
+  send({ event: "propertyInspectorDidAppear", ...key });
+  event("keyDown", settings);
+  await waitFor((c) => c.event === "showOk" && c.context === "key");
+  await waitFor((c) => c.event === "setState" && c.payload?.state === 1);
+  await waitFor((c) => c.event === "sendToPropertyInspector" && c.payload?.type === "outcome" && c.payload.ok);
+
+  // The state also follows a change made elsewhere.
+  commands.length = 0;
+  enabled = false;
+  await waitFor((c) => c.event === "setState" && c.payload?.state === 0);
+
+  event("keyDown", { url: "nowhere" });
+  await waitFor((c) => c.event === "showAlert" && c.context === "key");
+  await waitFor((c) => c.event === "sendToPropertyInspector" && c.payload?.reason === "bad-address");
+});
+
+test("keys on one address share its readings, and a progress bar runs until its end", { timeout: 20_000 }, async (t) => {
+  let answer: object = { a: { on: false }, b: { on: false } };
+  let reads = 0;
+  const server = createServer((request, response) => {
+    if (request.method === "POST") answer = { a: { on: true, timer: null }, b: { on: false } };
+    else reads++;
+    response.end(JSON.stringify(answer));
+  }).listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => {
+    server.closeAllConnections();
+    server.close();
+  });
+  const url = `http://127.0.0.1:${portOf(server)}`;
+  const { commands, waitFor, send } = await startPlugin(t);
+  const event = (name: string, id: string) =>
+    send({
+      event: name,
+      action: "com.pooley.rl-stream-deck-neo.button",
+      context: id,
+      device: "neo",
+      payload: {
+        controller: "Keypad",
+        coordinates: { column: id === "a" ? 0 : 1, row: 0 },
+        isInMultiAction: false,
+        resources: {},
+        settings: { url, statusUrl: url, statusField: `${id}.on`, progressField: `${id}.timer` },
+        state: 0,
+      },
+    });
+  const state = (id: string, value: number) =>
+    waitFor((c) => c.event === "setState" && c.context === id && c.payload?.state === value);
+  const image = (id: string, drawn: boolean) =>
+    waitFor((c) => c.event === "setImage" && c.context === id && Boolean(c.payload?.image) === drawn && c.payload?.state === 1);
+
+  event("willAppear", "a");
+  event("willAppear", "b");
+  await state("a", 0);
+  await state("b", 0);
+  assert.equal(reads, 1);
+
+  event("keyDown", "a");
+  await state("a", 1);
+  assert.equal(reads, 2);
+
+  // Something else takes over for a while: b counts down, then a comes back.
+  commands.length = 0;
+  answer = { a: { on: false }, b: { on: true, timer: { startedAt: Date.now(), endsAt: Date.now() + 5_000 } } };
+  await state("a", 0);
+  await state("b", 1);
+  await image("b", true);
+  assert.equal(commands.some((c) => c.event === "setImage" && c.context === "a"), false);
+  commands.length = 0;
+  answer = { a: { on: true }, b: { on: false } };
+  await image("b", false);
+  await state("a", 1);
+  await state("b", 0);
 });

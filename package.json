@@ -10,6 +10,7 @@
   "scripts": {
     "typecheck": "tsc",
     "build": "esbuild src/plugin.ts --bundle --platform=node --target=node24 --format=esm --outfile=com.pooley.rl-stream-deck-neo.sdPlugin/bin/plugin.js --banner:js=\"import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);\"",
+    "watch": "node --watch-path=src --watch-path=com.pooley.rl-stream-deck-neo.sdPlugin/manifest.json tools/restart.ts",
     "validate": "streamdeck validate com.pooley.rl-stream-deck-neo.sdPlugin",
     "pretest": "npm run build",
     "test": "node --test \"test/**/*.test.ts\"",

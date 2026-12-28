@@ -14,7 +14,9 @@ label {
 }
 input[type="text"],
 input[type="password"],
-input[type="number"] {
+input[type="number"],
+select,
+textarea {
   box-sizing: border-box;
   width: 100%;
   padding: 6px 8px;
@@ -25,6 +27,8 @@ input[type="number"] {
   font: inherit;
 }
 input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
 button:focus-visible,
 .button:has(+ #emblemFile:focus-visible) {
   outline: 2px solid #7b9cff;
@@ -35,6 +39,10 @@ p {
 }
 .warning {
   color: #ffb45e;
+}
+textarea {
+  resize: vertical;
+  font-family: Consolas, monospace;
 }
 .buttons {
   display: flex;

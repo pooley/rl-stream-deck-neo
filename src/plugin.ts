@@ -1,4 +1,5 @@
 import streamDeck from "@elgato/streamdeck";
+import { ButtonAction } from "./actions/button.ts";
 import { InfobarAction } from "./actions/infobar.ts";
 import { openEmblemFolder, type EmblemFolder } from "./emblems/folder.ts";
 import { sendEmblems, sendSettings, sendStatus, type PanelRequest, type Settings } from "./panel.ts";
@@ -38,6 +39,7 @@ function apply(next: Settings): void {
 }
 
 streamDeck.actions.registerAction(infobar);
+streamDeck.actions.registerAction(new ButtonAction());
 streamDeck.settings.onDidReceiveGlobalSettings<Settings>((event) => apply(event.settings));
 streamDeck.ui.onSendToPlugin<PanelRequest>(({ payload }) => {
   switch (payload.type) {

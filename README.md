@@ -14,10 +14,9 @@ Early development: **there is nothing to install yet.**
 - [x] Infobar display and rank emblems, not yet tried on a real Neo
 - [x] WebSocket connection, with automatic recovery
 - [x] Settings panel and HTTP connection
+- [x] Button that sends a request to your own system, tried with Stream Deck Mobile
 - [ ] Trial in the Stream Deck app, on a real Neo
 - [ ] First installable release
-
-Planned after that: a generic button that sends a command to your own system.
 
 ## How it works
 
@@ -27,13 +26,17 @@ The plugin never fetches your MMR. It connects to a data provider that you run, 
 
 Everything is set from the panel of the action in the Stream Deck app. See [Configuration](docs/configuration.md).
 
+## Button
+
+A second action, for the keys, sends an HTTP request to a program of yours and can show whether it is on or off. See [Request button](docs/button.md).
+
 ## Rank emblems
 
 The plugin ships no Rocket League artwork. You choose a folder of your own, with one PNG, SVG or JPEG file per rank. See [Rank emblems](docs/emblems.md).
 
 ## Requirements
 
-- A Stream Deck Neo
+- A Stream Deck Neo for the Infobar. The button works on any Stream Deck with keys, Stream Deck Mobile included
 - Stream Deck 7.6 or later, the first version that opens the Infobar to plugins
 
 ## Development
@@ -47,6 +50,8 @@ npm run check
 
 `npm run check` runs the type checker, builds the plugin, runs the tests and validates the package with the Elgato tools. `npm run preview -- "path/to/emblems"` draws every state of the Infobar in `dist/preview.html`; the folder is optional.
 
+To work in the Stream Deck app, build the plugin, run `npx streamdeck dev` and `npx streamdeck link com.pooley.rl-stream-deck-neo.sdPlugin` once, restart the app, then keep `npm run watch` running: it rebuilds and restarts the plugin when the code or the manifest changes. Without the developer mode turned on by the first command, the app ignores the restarts.
+
 `npm run example` starts a [demo provider](examples/provider.ts) that simulates a session. It is also a starting point for your own.
 
 | Folder | Content |
@@ -57,6 +62,7 @@ npm run check
 | `src/emblems/` | Reading of the emblem folder |
 | `com.pooley.rl-stream-deck-neo.sdPlugin/` | What gets installed |
 | `src/sources/` | Connections to a provider |
+| `src/button/` | Requests sent by the button |
 | `src/state/` | What to display, depending on the data and the connection |
 | `src/actions/` | The only code tied to the Stream Deck SDK, with `src/plugin.ts` |
 | `examples/` | Demo provider |
