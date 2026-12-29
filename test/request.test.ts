@@ -42,7 +42,8 @@ test("reports what went wrong", async (t) => {
   const url = await serve(t, (request, response) => {
     hits++;
     if (request.url === "/slow") return;
-    if (request.url === "/no") response.end('{"ok":false}');
+    if (request.url === "/why") response.writeHead(409).end('{"message":"later","icon":"not-live"}');
+    else if (request.url === "/no") response.end('{"ok":false}');
     else response.writeHead(404).end();
   });
   assert.deepEqual(await sendRequest({}), { ok: false, reason: "bad-address" });
@@ -51,6 +52,9 @@ test("reports what went wrong", async (t) => {
   assert.equal(hits, 0);
   assert.deepEqual(await sendRequest({ url }), { ok: false, reason: "refused", detail: "HTTP 404" });
   assert.deepEqual(await sendRequest({ url: `${url}/no` }), { ok: false, reason: "refused", detail: "ok: false" });
+  assert.deepEqual(await sendRequest({ url: `${url}/why` }), {
+    ok: false, reason: "refused", detail: "LATER", problem: { icon: "not-live", text: "LATER" },
+  });
   assert.deepEqual(await sendRequest({ url: `${url}/slow` }, 50), { ok: false, reason: "unreachable" });
 });
 

@@ -8,7 +8,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { MicrophoneDisplay, type Images } from "../src/microphone/display.ts";
 import { drawKey, drawUnknown, toDataUrl } from "../src/microphone/draw.ts";
 import { readMuted, switchMicrophone } from "../src/microphone/request.ts";
-import { startPlugin } from "./deck.ts";
+import { problemDrawing, startPlugin } from "./deck.ts";
 
 async function serve(t: TestContext, listener: RequestListener): Promise<string> {
   const server = createServer(listener).listen(0, "127.0.0.1");
@@ -134,10 +134,12 @@ test("the microphone key follows the server, also after a change made elsewhere"
   commands.length = 0;
   refuse = true;
   event("keyDown");
-  await waitFor((c) => c.event === "showAlert" && c.context === "mic");
+  await waitFor((c) => c.event === "setImage" && c.context === "mic" && decodeURIComponent(c.payload?.image ?? "").includes(problemDrawing("refused")));
   await delay(700);
   assert.ok(!commands.some((c) => c.event === "setState"), "a refused press does not change the key");
 
   muted = null;
+  commands.length = 0;
+  // Once the reason is gone, the key shows the state read in the meantime.
   await waitFor((c) => c.event === "setImage" && c.payload?.image === unknown);
 });

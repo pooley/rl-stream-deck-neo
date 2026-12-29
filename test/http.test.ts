@@ -17,7 +17,7 @@ async function follow(answer: (request: IncomingMessage, response: ServerRespons
   const events: string[] = [];
   const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   const source = new HttpSource(url, { interval: 20, maxRetryDelay: 40, ...options });
-  source.start({ onMessage: (text) => events.push(text), onDown: () => events.push("down") });
+  source.start({ onMessage: (text) => events.push(text), onDown: () => events.push("down"), onFailure: () => {} });
   cleanups.push(() => {
     source.stop();
     server.closeAllConnections();

@@ -71,7 +71,12 @@ export class WebSocketSource implements Source {
       this.#listener?.onMessage(data.toString());
     });
     // "close" always follows "error", it does the work.
-    socket.on("error", () => {});
+    socket.on("error", ({ message }) => {
+      if (opened) return;
+      const status = /Unexpected server response: (\d+)/.exec(message)?.[1];
+      if (status) this.#listener?.onFailure("refused", `HTTP ${status}`);
+      else this.#listener?.onFailure("unreachable");
+    });
     socket.on("close", () => {
       clearInterval(this.#pingTimer);
       if (!this.#listener) return;

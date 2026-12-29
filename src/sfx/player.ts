@@ -1,4 +1,4 @@
-import { ObsConnection, ObsError, type ObsSettings } from "./obs.ts";
+import { ObsConnection, prepareSource, sourceName, type ObsSettings } from "./obs.ts";
 
 interface Playback {
   connection?: ObsConnection;
@@ -17,7 +17,7 @@ export class Player {
   /** Fails when OBS cannot play the sound. A press on another key in the meantime is not a failure. */
   async play(file: string, obs: ObsSettings, light: (on: boolean) => void): Promise<void> {
     this.#finish(this.#current);
-    const inputName = obs.source || "SFX";
+    const inputName = sourceName(obs);
     const playback: Playback = { light, started: false };
     this.#current = playback;
     try {
@@ -33,11 +33,9 @@ export class Player {
       // Another key was pressed in the meantime.
       if (this.#current !== playback) return connection.close();
 
-      const { videoActive } = await connection.request("GetSourceActive", { sourceName: inputName });
-      if (!videoActive) throw new ObsError("not-in-scene");
-      const { inputSettings } = await connection.request("GetInputSettings", { inputName });
+      const loaded = await prepareSource(connection, inputName);
       if (this.#current !== playback) return;
-      if (inputSettings.local_file === file) {
+      if (loaded === file) {
         // OBS ignores a file that has not changed.
         await connection.request("TriggerMediaInputAction", { inputName, mediaAction: "OBS_WEBSOCKET_MEDIA_INPUT_ACTION_RESTART" });
       } else {

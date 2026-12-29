@@ -1,5 +1,9 @@
 /** Requests sent by the button. Knows nothing about the Stream Deck SDK. */
+import { parseProblem, type Problem } from "../keys/problem.ts";
+
 const TIMEOUT = 10_000;
+/** For the action itself: some take a while, such as the creation of a clip by Twitch. */
+const ACTION_TIMEOUT = 30_000;
 
 export const METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"] as const;
 
@@ -24,7 +28,7 @@ export type ButtonSettings = {
 
 export type Outcome =
   | { ok: true }
-  | { ok: false; reason: "bad-address" | "bad-body" | "unreachable" | "refused"; detail?: string };
+  | { ok: false; reason: "bad-address" | "bad-body" | "unreachable" | "refused"; detail?: string; problem?: Problem };
 
 function isHttp(url: string): boolean {
   return URL.canParse(url) && /^https?:$/.test(new URL(url).protocol);
@@ -38,7 +42,12 @@ function parse(text: string): unknown {
   }
 }
 
-export async function sendRequest({ url = "", method = "POST", body }: ButtonSettings, timeout = TIMEOUT): Promise<Outcome> {
+function refused(detail: string, answer: unknown): Outcome {
+  const problem = parseProblem(answer);
+  return { ok: false, reason: "refused", detail: problem?.text ?? detail, ...(problem && { problem }) };
+}
+
+export async function sendRequest({ url = "", method = "POST", body }: ButtonSettings, timeout = ACTION_TIMEOUT): Promise<Outcome> {
   if (!isHttp(url)) return { ok: false, reason: "bad-address" };
   const init: RequestInit = { method, signal: AbortSignal.timeout(timeout) };
   if (body && method !== "GET") {
@@ -48,10 +57,10 @@ export async function sendRequest({ url = "", method = "POST", body }: ButtonSet
   }
   try {
     const response = await fetch(url, init);
-    if (!response.ok) return { ok: false, reason: "refused", detail: `HTTP ${response.status}` };
     // Many local servers answer 200 with { "ok": false } when the command did nothing.
     const answer = parse(await response.text()) as { ok?: unknown } | null | undefined;
-    return answer?.ok === false ? { ok: false, reason: "refused", detail: "ok: false" } : { ok: true };
+    if (!response.ok) return refused(`HTTP ${response.status}`, answer);
+    return answer?.ok === false ? refused("ok: false", answer) : { ok: true };
   } catch {
     return { ok: false, reason: "unreachable" };
   }

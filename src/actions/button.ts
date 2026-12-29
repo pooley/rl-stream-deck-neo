@@ -11,6 +11,8 @@ import { parseProgress, progressImage, type Progress } from "../button/progress.
 import { isOn, pick, sendRequest, type ButtonSettings } from "../button/request.ts";
 import type { Stage } from "../intro/stage.ts";
 import { readFrames, readPicture, withProgress } from "../keys/picture.ts";
+import { problemPicture, REQUEST_DRAWINGS } from "../keys/problem.ts";
+import { language } from "../language.ts";
 
 const STATUS_INTERVAL = 3_000;
 /** The app accepts up to 10 images per second: one is enough to count seconds. */
@@ -49,12 +51,15 @@ export class ButtonAction extends SingletonAction<ButtonSettings> {
   }
 
   override async onKeyDown({ action, payload }: KeyDownEvent<ButtonSettings>): Promise<void> {
+    this.#stage.endProblem(action.id);
     const outcome = await sendRequest(payload.settings);
     // The panel may be closed, or open on another key.
     if (streamDeck.ui.action?.id === action.id) {
-      void streamDeck.ui.sendToPropertyInspector({ type: "outcome", ...outcome });
+      const { problem: _, ...result } = { problem: undefined, ...outcome };
+      void streamDeck.ui.sendToPropertyInspector({ type: "outcome", ...result });
     }
-    await (outcome.ok ? action.showOk() : action.showAlert());
+    if (outcome.ok) await action.showOk();
+    else this.#stage.explain(action.id, problemPicture(outcome.problem ?? REQUEST_DRAWINGS[outcome.reason], language()));
     // Without a state to read again, the key is left alone: a new setState could restart an animated icon.
     // All the keys that share the address are updated together.
     if (payload.settings.statusUrl) void this.#feeds.refresh(payload.settings.statusUrl);

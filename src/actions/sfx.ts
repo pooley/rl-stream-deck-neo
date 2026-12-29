@@ -8,9 +8,13 @@ import streamDeck, {
 } from "@elgato/streamdeck";
 import type { Stage } from "../intro/stage.ts";
 import { readPicture } from "../keys/picture.ts";
+import { problemPicture } from "../keys/problem.ts";
+import { language } from "../language.ts";
 import { draw, listSounds } from "../sfx/folder.ts";
+import type { SfxProblem } from "../sfx/check.ts";
 import { ObsError, type ObsSettings } from "../sfx/obs.ts";
 import { Player } from "../sfx/player.ts";
+import { SFX_DRAWINGS } from "../sfx/problem.ts";
 
 export type SfxSettings = {
   folder?: string;
@@ -54,8 +58,9 @@ export class SfxAction extends SingletonAction<SfxSettings> {
   }
 
   override async onKeyDown({ action, payload }: KeyDownEvent<SfxSettings>): Promise<void> {
+    this.#stage.endProblem(action.id);
     const problem = await this.#play(payload.settings, (on) => void this.#stage.setState(action, on ? 1 : 0));
-    if (problem) void action.showAlert();
+    if (problem) this.#stage.explain(action.id, problemPicture(SFX_DRAWINGS[problem], language()));
     // The panel may be closed, or open on another key.
     if (streamDeck.ui.action?.id === action.id) {
       void streamDeck.ui.sendToPropertyInspector({ type: "outcome", problem });
@@ -73,7 +78,7 @@ export class SfxAction extends SingletonAction<SfxSettings> {
   }
 
   /** @returns the reason of the failure, or `null` */
-  async #play({ folder }: SfxSettings, light: (on: boolean) => void): Promise<string | null> {
+  async #play({ folder }: SfxSettings, light: (on: boolean) => void): Promise<SfxProblem | null> {
     if (!folder) return "no-folder";
     const sounds = await listSounds(folder).catch(() => null);
     if (!sounds) return "bad-folder";

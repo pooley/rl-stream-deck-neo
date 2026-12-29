@@ -2,6 +2,8 @@ import type { Source, SourceListener } from "./source.ts";
 
 const FAILURES_BEFORE_DOWN = 3;
 
+class HttpError extends Error {}
+
 export interface HttpOptions {
   /** Sent in the Authorization header. */
   token?: string;
@@ -50,7 +52,9 @@ export class HttpSource implements Source {
         this.#received = true;
         this.#listener?.onMessage(text);
       }
-    } catch {
+    } catch (error) {
+      if (error instanceof HttpError) this.#listener?.onFailure("refused", error.message);
+      else this.#listener?.onFailure("unreachable");
       this.#failures++;
       if (this.#failures === FAILURES_BEFORE_DOWN) {
         // Without the tag, the next answer is a full message, which restores the display.
@@ -75,7 +79,7 @@ export class HttpSource implements Source {
     }
     const response = await fetch(this.#url, { headers, signal: AbortSignal.timeout(this.#timeout) });
     if (response.status === 304) return null;
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    if (!response.ok) throw new HttpError(`HTTP ${response.status}`);
     const text = await response.text();
     this.#etag = response.headers.get("etag");
     return text;

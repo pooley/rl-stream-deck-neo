@@ -27,7 +27,7 @@ function follow(url: string, options = {}) {
   const events: string[] = [];
   const source = new WebSocketSource(url, { ...FAST, ...options });
   cleanups.push(() => source.stop());
-  source.start({ onMessage: (text) => events.push(text), onDown: () => events.push("down") });
+  source.start({ onMessage: (text) => events.push(text), onDown: () => events.push("down"), onFailure: () => {} });
   const until = async (count: number) => {
     for (let i = 0; events.length < count && i < 200; i++) await delay(10);
     assert.ok(events.length >= count, `only got ${JSON.stringify(events)}`);

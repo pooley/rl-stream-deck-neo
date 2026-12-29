@@ -9,7 +9,7 @@ export type ObsSettings = {
   source?: string;
 };
 
-export type ObsProblem = "bad-address" | "unreachable" | "password" | "no-source" | "not-in-scene" | "refused";
+export type ObsProblem = "bad-address" | "unreachable" | "password" | "no-source" | "not-in-scene" | "not-media" | "refused";
 
 export class ObsError extends Error {
   readonly reason: ObsProblem;
@@ -23,6 +23,8 @@ const OP = { hello: 0, identify: 1, identified: 2, event: 5, request: 6, respons
 const MEDIA_EVENTS = 1 << 8;
 const WRONG_PASSWORD = 4009;
 const NOT_FOUND = 600;
+
+const MEDIA_SOURCE = "ffmpeg_source";
 
 const sha256 = (text: string): string => createHash("sha256").update(text).digest("base64");
 
@@ -99,4 +101,15 @@ export class ObsConnection {
   close(): void {
     this.#socket.close();
   }
+}
+
+export const sourceName = ({ source }: ObsSettings): string => source || "SFX";
+
+/** Fails when the source cannot play in the current scene. @returns the file it holds */
+export async function prepareSource(connection: ObsConnection, inputName: string): Promise<string | undefined> {
+  const { videoActive } = await connection.request("GetSourceActive", { sourceName: inputName });
+  if (!videoActive) throw new ObsError("not-in-scene");
+  const { inputKind, inputSettings } = await connection.request("GetInputSettings", { inputName });
+  if (inputKind !== MEDIA_SOURCE) throw new ObsError("not-media");
+  return inputSettings.local_file;
 }

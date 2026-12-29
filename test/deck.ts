@@ -1,4 +1,5 @@
 /** Stand-in for the Stream Deck app, with the built plugin connected to it. */
+import { readFileSync } from "node:fs";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import type { AddressInfo } from "node:net";
@@ -60,3 +61,7 @@ export async function startPlugin(t: TestContext) {
   const send = (message: object) => deck.send(JSON.stringify(message));
   return { deck, commands, waitFor, send };
 }
+
+/** The drawing of a problem, without the end that receives the outline. */
+export const problemDrawing = (name: string): string =>
+  readFileSync(new URL(`../com.pooley.rl-stream-deck-neo.sdPlugin/imgs/problems/en/${name}.svg`, import.meta.url), "utf8").trim().slice(0, -"</svg>".length);

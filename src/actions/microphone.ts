@@ -7,6 +7,8 @@ import streamDeck, {
   type WillDisappearEvent,
 } from "@elgato/streamdeck";
 import { readPicture } from "../keys/picture.ts";
+import { problemPicture, REQUEST_DRAWINGS } from "../keys/problem.ts";
+import { language } from "../language.ts";
 import type { Stage } from "../intro/stage.ts";
 import { MicrophoneDisplay, type Key } from "../microphone/display.ts";
 import { readMuted, switchMicrophone, type MicrophoneSettings } from "../microphone/request.ts";
@@ -53,6 +55,7 @@ export class MicrophoneAction extends SingletonAction<MicrophoneSettings> {
   override async onKeyDown({ action }: KeyDownEvent<MicrophoneSettings>): Promise<void> {
     const watch = this.#watches.get(action.id);
     if (!watch || watch.switching) return;
+    this.#stage.endProblem(action.id);
     clearTimeout(watch.timer);
     const turn = (watch.turn = {});
     watch.switching = true;
@@ -60,9 +63,10 @@ export class MicrophoneAction extends SingletonAction<MicrophoneSettings> {
     watch.switching = false;
     // The panel may be closed, or open on another key.
     if (streamDeck.ui.action?.id === action.id) {
-      void streamDeck.ui.sendToPropertyInspector({ type: "outcome", ...outcome });
+      const { problem: _, ...result } = { problem: undefined, ...outcome };
+      void streamDeck.ui.sendToPropertyInspector({ type: "outcome", ...result });
     }
-    if (!outcome.ok) void action.showAlert();
+    if (!outcome.ok) this.#stage.explain(action.id, problemPicture(outcome.problem ?? REQUEST_DRAWINGS[outcome.reason], language()));
     if (watch.turn !== turn) return;
     void watch.display.show(outcome.muted);
     this.#schedule(watch);

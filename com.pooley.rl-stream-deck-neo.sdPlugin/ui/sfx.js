@@ -11,17 +11,22 @@ const TEXTS = {
     address: "OBS WebSocket address",
     password: "OBS WebSocket password",
     shared: "These three settings are shared by all the SFX keys, and stay out of the profiles you export.",
-    played: "Last press: sound played",
+    lastPress: "Last press: ",
+    played: "sound played",
+    test: "Test the connection",
+    testing: "Testing…",
+    ready: (sounds) => `OBS and the source are ready. Sounds in the folder: ${sounds}.`,
     problems: {
-      "no-folder": "Last press: no folder chosen.",
-      "bad-folder": "Last press: this folder cannot be read.",
-      "empty-folder": "Last press: no sound in this folder.",
-      "bad-address": "Last press: the OBS address must start with ws:// or wss://",
-      unreachable: "Last press: no answer from OBS. Is it open, with its WebSocket server enabled?",
-      password: "Last press: OBS refused the password.",
-      "no-source": "Last press: OBS has no source with this name.",
-      "not-in-scene": "Last press: the source is not in the current scene of OBS.",
-      refused: "Last press: OBS refused. Is this source a media source?",
+      "no-folder": "No folder chosen.",
+      "bad-folder": "This folder cannot be read.",
+      "empty-folder": "No sound in this folder.",
+      "bad-address": "The OBS address must start with ws:// or wss://",
+      unreachable: "No answer from OBS. Is it open, with its WebSocket server enabled?",
+      password: "OBS refused the password.",
+      "no-source": "OBS has no source with this name.",
+      "not-in-scene": "The source is not in the current scene of OBS.",
+      "not-media": "This source is not a media source. Add one in OBS, then enter its name here.",
+      refused: "OBS refused the request.",
     },
   },
   fr: {
@@ -36,17 +41,22 @@ const TEXTS = {
     address: "Adresse WebSocket d’OBS",
     password: "Mot de passe WebSocket d’OBS",
     shared: "Ces trois réglages sont communs à toutes les touches SFX, et absents des profils que tu exportes.",
-    played: "Dernier appui : son joué",
+    lastPress: "Dernier appui : ",
+    played: "son joué",
+    test: "Tester la connexion",
+    testing: "Test en cours…",
+    ready: (sounds) => `OBS et la source sont prêts. Sons dans le dossier : ${sounds}.`,
     problems: {
-      "no-folder": "Dernier appui : aucun dossier choisi.",
-      "bad-folder": "Dernier appui : ce dossier est illisible.",
-      "empty-folder": "Dernier appui : aucun son dans ce dossier.",
-      "bad-address": "Dernier appui : l’adresse d’OBS doit commencer par ws:// ou wss://",
-      unreachable: "Dernier appui : aucune réponse d’OBS. Est-il ouvert, avec son serveur WebSocket activé ?",
-      password: "Dernier appui : OBS refuse le mot de passe.",
-      "no-source": "Dernier appui : aucune source de ce nom dans OBS.",
-      "not-in-scene": "Dernier appui : la source n’est pas dans la scène en cours d’OBS.",
-      refused: "Dernier appui : refusé par OBS. Est-ce bien une source multimédia ?",
+      "no-folder": "Aucun dossier choisi.",
+      "bad-folder": "Ce dossier est illisible.",
+      "empty-folder": "Aucun son dans ce dossier.",
+      "bad-address": "L’adresse d’OBS doit commencer par ws:// ou wss://",
+      unreachable: "Aucune réponse d’OBS. Est-il ouvert, avec son serveur WebSocket activé ?",
+      password: "OBS refuse le mot de passe.",
+      "no-source": "Aucune source de ce nom dans OBS.",
+      "not-in-scene": "La source n’est pas dans la scène en cours d’OBS.",
+      "not-media": "Cette source n’est pas une source multimédia. Ajoutes-en une dans OBS, puis donne son nom ici.",
+      refused: "Demande refusée par OBS.",
     },
   },
 };
@@ -55,6 +65,12 @@ const $ = (id) => document.getElementById(id);
 const KEY_FIELDS = ["folder", "offImage", "onImage"];
 const OBS_FIELDS = ["source", "address", "password"];
 let text = TEXTS.en;
+
+function showTest(message, failed = false) {
+  $("testResult").textContent = message;
+  $("testResult").hidden = false;
+  $("testResult").classList.toggle("warning", failed);
+}
 
 /** Called by the Stream Deck app when the panel opens. */
 window.connectElgatoStreamDeckSocket = (port, uuid, registerEvent, info, actionInfo) => {
@@ -80,14 +96,17 @@ window.connectElgatoStreamDeckSocket = (port, uuid, registerEvent, info, actionI
     }
     send({ event: "setSettings", action, payload: settings });
   };
-  const saveObs = () => {
-    if (!shared) return;
+  const readObs = () => {
     const obs = {};
     for (const id of OBS_FIELDS) {
       const value = id === "password" ? $(id).value : $(id).value.trim();
       if (value) obs[id] = value;
     }
-    shared = { ...shared, obs };
+    return obs;
+  };
+  const saveObs = () => {
+    if (!shared) return;
+    shared = { ...shared, obs: readObs() };
     send({ event: "setGlobalSettings", payload: shared });
   };
 
@@ -101,12 +120,21 @@ window.connectElgatoStreamDeckSocket = (port, uuid, registerEvent, info, actionI
       shared = payload.settings;
       for (const id of OBS_FIELDS) $(id).value = shared.obs?.[id] ?? "";
     } else if (event === "sendToPropertyInspector" && payload.type === "outcome") {
-      $("outcome").textContent = payload.problem ? text.problems[payload.problem] : text.played;
+      $("outcome").textContent = text.lastPress + (payload.problem ? text.problems[payload.problem] : text.played);
       $("outcome").classList.toggle("warning", Boolean(payload.problem));
+    } else if (event === "sendToPropertyInspector" && payload.type === "test") {
+      const { ok, sounds, reason } = payload.result;
+      $("test").disabled = false;
+      showTest(ok ? text.ready(sounds) : text.problems[reason], !ok);
     }
   });
   for (const id of KEY_FIELDS) $(id).addEventListener("change", saveKey);
   for (const id of OBS_FIELDS) $(id).addEventListener("change", saveObs);
+  $("test").addEventListener("click", () => {
+    $("test").disabled = true;
+    showTest(text.testing);
+    send({ event: "sendToPlugin", action, payload: { type: "test-obs", obs: readObs(), folder: $("folder").value.trim() } });
+  });
   $("soundFile").addEventListener("change", ({ target }) => {
     // Stream Deck gives the full path of the file, URL-encoded, after the usual fake prefix.
     const path = decodeURIComponent(target.value.replace(/^C:\\fakepath\\/i, ""));
