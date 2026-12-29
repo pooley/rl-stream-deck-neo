@@ -24,7 +24,22 @@ export type ButtonSettings = {
   offImage?: string;
   /** Image file shown while the key is on. The app hides the bar behind an icon chosen there, but not behind this one. */
   onImage?: string;
+  /** Second request, sent when the key is held: only with one of the first two. The address of the key when empty. */
+  longUrl?: string;
+  /** JSON text of the second request. */
+  longBody?: string;
+  /** Path of the second state in the answer of the state address. */
+  longField?: string;
+  /** Image file shown while the second state is on. */
+  longImage?: string;
 };
+
+/** What the key sends when it is held, or null when holding it changes nothing. */
+export function longRequest({ url, method, longUrl, longBody }: ButtonSettings): ButtonSettings | null {
+  const address = longUrl || url;
+  if (!longUrl && !longBody) return null;
+  return { ...(address && { url: address }), ...(method && { method }), ...(longBody && { body: longBody }) };
+}
 
 export type Outcome =
   | { ok: true }

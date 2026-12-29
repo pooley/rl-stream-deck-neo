@@ -97,7 +97,6 @@ test("the button sends its request and follows the on/off state", { timeout: 20_
   await waitFor((c) => c.event === "setState" && c.context === "key" && c.payload?.state === 0);
   send({ event: "propertyInspectorDidAppear", ...key });
   event("keyDown", settings);
-  await waitFor((c) => c.event === "showOk" && c.context === "key");
   await waitFor((c) => c.event === "setState" && c.payload?.state === 1);
   await waitFor((c) => c.event === "sendToPropertyInspector" && c.payload?.type === "outcome" && c.payload.ok);
 
@@ -106,9 +105,83 @@ test("the button sends its request and follows the on/off state", { timeout: 20_
   enabled = false;
   await waitFor((c) => c.event === "setState" && c.payload?.state === 0);
 
+  // Without a state, the key lights up for a moment. Never the check mark of the app.
+  event("didReceiveSettings", { url });
+  await waitFor((c) => c.event === "setImage" && c.payload?.state === 1);
+  commands.length = 0;
+  event("keyDown", { url });
+  await waitFor((c) => c.event === "setState" && c.payload?.state === 1);
+  await waitFor((c) => c.event === "setState" && c.payload?.state === 0);
+  assert.ok(!commands.some((c) => c.event === "showOk"));
+
   event("keyDown", { url: "nowhere" });
   await waitFor((c) => c.event === "setImage" && c.context === "key" && decodeURIComponent(c.payload?.image ?? "").includes(problemDrawing("address")));
   await waitFor((c) => c.event === "sendToPropertyInspector" && c.payload?.reason === "bad-address");
+});
+
+test("holding a key sends its second request, and its second state has its own image", { timeout: 20_000 }, async (t) => {
+  let scene = "none";
+  const asked: string[] = [];
+  const server = createServer(async (request, response) => {
+    if (request.method === "POST") {
+      let body = "";
+      for await (const chunk of request) body += chunk;
+      asked.push((scene = JSON.parse(body).scene));
+    }
+    response.end(JSON.stringify({ empty: scene === "empty", intro: scene === "intro" }));
+  }).listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => {
+    server.closeAllConnections();
+    server.close();
+  });
+  const url = `http://127.0.0.1:${portOf(server)}`;
+  const { commands, waitFor, send } = await startPlugin(t);
+  const icons = "icons/labeled/scenes";
+  const settings = {
+    url, body: '{"scene":"empty"}', statusUrl: url, statusField: "empty", offImage: `${icons}/empty-off.svg`, onImage: `${icons}/empty-on.svg`,
+    longBody: '{"scene":"intro"}', longField: "intro", longImage: `${icons}/pre-intro-on.svg`,
+  };
+  const event = (name: string) =>
+    send({
+      event: name, action: "com.pooley.rl-stream-deck-neo.button", context: "key", device: "neo",
+      payload: { controller: "Keypad", coordinates: { column: 0, row: 0 }, isInMultiAction: false, resources: {}, settings, state: 0 },
+    });
+  /** Images of the lit side, in the order they were sent. */
+  const lit = () => commands.filter((c) => c.event === "setImage" && c.payload?.state === 1).map((c) => c.payload?.image);
+
+  event("willAppear");
+  await waitFor((c) => c.event === "setState" && c.payload?.state === 0);
+  const [empty] = lit();
+
+  commands.length = 0;
+  event("keyDown");
+  await delay(100);
+  assert.deepEqual(asked, [], "a short press waits for the finger to leave");
+  event("keyUp");
+  await waitFor((c) => c.event === "setState" && c.payload?.state === 1);
+  assert.deepEqual(asked, ["empty"]);
+
+  commands.length = 0;
+  event("keyDown");
+  await waitFor((c) => c.event === "setImage" && c.payload?.state === 1);
+  assert.deepEqual(asked, ["empty", "intro"], "sent while the finger is still there");
+  const [intro] = lit();
+  assert.ok(intro && empty && intro !== empty);
+  event("keyUp");
+  await delay(200);
+  assert.equal(asked.length, 2, "nothing more when it leaves");
+
+  commands.length = 0;
+  event("keyDown");
+  event("keyUp");
+  await waitFor((c) => c.event === "setImage" && c.payload?.state === 1 && c.payload.image === empty);
+
+  // The page changes while the finger is on the key: nothing leaves.
+  event("keyDown");
+  event("willDisappear");
+  await delay(700);
+  assert.equal(asked.length, 3);
 });
 
 test("keys on one address share its readings, and a progress bar runs until its end", { timeout: 20_000 }, async (t) => {

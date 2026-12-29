@@ -14,9 +14,9 @@ The **Request Button** action sends an HTTP request to your own system when you 
 | Images when on and off | Optional. See [Look](#look) |
 | Progress field | Optional. Path of the progress in the same answer, such as `timer` |
 
-The key shows a check mark when the request succeeds. When it fails, it shows the reason in red for 4 seconds, with an outline that shrinks, then its real state again. A failure is no answer within 30 seconds, an HTTP error, or an answer that contains `"ok": false`. Keep the panel open while you press the key to read the reason.
+When the request succeeds, the key takes the color of its state. A key without a state address lights up for one second instead, with its on image. When the request fails, it shows the reason in red for 4 seconds, with an outline that shrinks, then its real state again. A failure is no answer within 30 seconds, an HTTP error, or an answer that contains `"ok": false`. Keep the panel open while you press the key to read the reason.
 
-`true`, `1` and `"on"` mean on. Anything else means off, and so does a server that does not answer. Without a state address, the key always keeps its first look.
+`true`, `1` and `"on"` mean on. Anything else means off, and so does a server that does not answer. Without a state address, the key goes back to its off image after each press.
 
 Keys that share a state address share its readings: eight keys on one address send one request every 3 seconds, and pressing one updates them all.
 
@@ -40,6 +40,21 @@ To keep your own image, set it in **Image when on** instead. The seconds are not
 
 - An SVG icon on a plain background: the color of the background shrinks to the left, and leaves a light icon on black. The background must be the first shape, a `<rect>` as large as the `viewBox`. The other shapes take their colors, such as `#0B0B0F`, from `fill` and `stroke`, and are only moved or resized.
 - Any other image: a dark bar fills up at the very bottom, so choose a light image.
+
+## Long press
+
+One key can hold two actions. Open **Long press** in the panel:
+
+| Setting | Value |
+|---|---|
+| Address | Optional. The address of the key when empty |
+| JSON to send | Optional, not used with `GET` |
+| Field of the second state | Optional. Path of a second value in the answer of the state address |
+| Image of the second state | Shown while this second value is on |
+
+Fill in the address or the JSON to turn it on. The second request leaves after half a second, while your finger is still on the key. The short press then has to wait for you to release the key. Keys without a long press still answer at once.
+
+If both states are on, the key shows the first one.
 
 ## Look
 
@@ -83,6 +98,15 @@ A key that changes the mood of an overlay:
 |---|---|
 | Address | `http://127.0.0.1:3000/mood` |
 | JSON to send | `{ "mood": "calm" }` |
+
+Two scenes on one key, with a server that answers `{ "scenes": { "empty": true, "intro": false } }` on `/scene`. The key always tells which one is on air:
+
+| Setting | Short press | Long press |
+|---|---|---|
+| Address | `http://127.0.0.1:3000/scene` | Empty |
+| JSON to send | `{ "scene": "empty" }` | `{ "scene": "intro" }` |
+| State address | `http://127.0.0.1:3000/scene` | The same |
+| Field to read | `scenes.empty` | `scenes.intro` |
 
 ## Try it
 

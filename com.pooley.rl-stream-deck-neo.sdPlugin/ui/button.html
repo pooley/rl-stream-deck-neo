@@ -36,12 +36,13 @@
       <label for="progressField" data-text="progressField"></label>
       <input id="progressField" type="text" spellcheck="false" placeholder="timer" />
       <p data-text="progressHelp"></p>
-      <label for="onImage" data-text="onImage"></label>
-      <input id="onImage" type="text" spellcheck="false" placeholder="C:\icons\key.svg" />
-      <div class="buttons">
-        <label class="button" for="onImageFile" data-text="pickImage"></label>
-        <input id="onImageFile" type="file" accept=".svg,.png,.jpg,.jpeg" data-path-of="onImage" />
-      </div>
+    </div>
+
+    <label for="onImage" data-text="onImage"></label>
+    <input id="onImage" type="text" spellcheck="false" placeholder="C:\icons\key.svg" />
+    <div class="buttons">
+      <label class="button" for="onImageFile" data-text="pickImage"></label>
+      <input id="onImageFile" type="file" accept=".svg,.png,.jpg,.jpeg" data-path-of="onImage" />
     </div>
 
     <label for="offImage" data-text="offImage"></label>
@@ -51,6 +52,29 @@
       <input id="offImageFile" type="file" accept=".svg,.png,.jpg,.jpeg" data-path-of="offImage" />
     </div>
     <p data-text="imageHelp"></p>
+
+    <details id="long">
+      <summary data-text="long"></summary>
+      <p data-text="longHelp"></p>
+      <label for="longUrl" data-text="longUrl"></label>
+      <input id="longUrl" type="text" spellcheck="false" />
+      <div id="longBodyField">
+        <label for="longBody" data-text="body"></label>
+        <textarea id="longBody" rows="3" spellcheck="false"></textarea>
+        <p id="longBodyError" class="warning" data-text="badBody" hidden></p>
+      </div>
+      <div id="longStateField">
+        <label for="longField" data-text="longField"></label>
+        <input id="longField" type="text" spellcheck="false" />
+        <p data-text="longFieldHelp"></p>
+      </div>
+      <label for="longImage" data-text="longImage"></label>
+      <input id="longImage" type="text" spellcheck="false" placeholder="C:\icons\key.svg" />
+      <div class="buttons">
+        <label class="button" for="longImageFile" data-text="pickImage"></label>
+        <input id="longImageFile" type="file" accept=".svg,.png,.jpg,.jpeg" data-path-of="longImage" />
+      </div>
+    </details>
 
     <p data-text="noSecret"></p>
   </body>

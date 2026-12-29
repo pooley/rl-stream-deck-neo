@@ -23,7 +23,7 @@ Each key sends `POST /scene` with its name, such as `{ "scene": "live" }`, and r
 { "scenes": { "pre-intro": false, "starting-soon": false, "live": true, "brb": false, "outro": false, "empty": false } }
 ```
 
-`CLIP` sends `POST /clip`, without any content.
+`CLIP` sends `POST /clip`, without any content, and lights up for one second when it works.
 
 ## Icons
 
