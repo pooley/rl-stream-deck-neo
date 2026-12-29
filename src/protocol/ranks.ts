@@ -28,6 +28,18 @@ const TIER_INITIALS: Record<Tier, string> = {
   supersonic_legend: "SSL",
 };
 
+const TIER_NAMES: Record<Tier, string> = {
+  unranked: "UNRANKED",
+  bronze: "BRONZE",
+  silver: "SILVER",
+  gold: "GOLD",
+  platinum: "PLAT",
+  diamond: "DIAM",
+  champion: "CHAMP",
+  grand_champion: "GC",
+  supersonic_legend: "SSL",
+};
+
 export function isRankId(value: unknown): value is RankId {
   return KNOWN.has(value);
 }
@@ -39,4 +51,9 @@ export function tierOf(id: RankId): Tier {
 /** Short name: "D2", "GC1", "SSL". */
 export function shortName(id: RankId): string {
   return TIER_INITIALS[tierOf(id)] + (/_([123])$/.exec(id)?.[1] ?? "");
+}
+
+/** Name for the Infobar: "DIAM 2", "GC 1", "SSL". */
+export function rankName(id: RankId): string {
+  return [TIER_NAMES[tierOf(id)], /_([123])$/.exec(id)?.[1] ?? []].flat().join(" ");
 }

@@ -45,7 +45,7 @@ function snapshot(
   };
 }
 
-function display(data: Snapshot, linkLost = false): Display {
+function display(data: Snapshot, linkLost = false): Extract<Display, { kind: "snapshot" }> {
   const emblem = data.rank && emblems?.[data.rank.id];
   return {
     kind: "snapshot", snapshot: data, linkLost,
@@ -53,18 +53,30 @@ function display(data: Snapshot, linkLost = false): Display {
   };
 }
 
+/** Everything on one page. */
+const condensed = (data: Snapshot): Display => ({ ...display(data), condensed: true });
+
+/** The page that follows a match. */
+const session = (data: Snapshot, elapsed = 5_000): Display => ({ kind: "session", elapsed, timeLeft: 10_000 - elapsed, under: display(data) });
+
 /** An alert in place, over the first state. */
 function alert(data: Partial<Alert> & Pick<Alert, "type">, elapsed = 2_500): Display {
   return {
-    kind: "alert", elapsed, under: display(snapshot("champion_1", 2, "ALT", "3s", gains, 9, 3)) as Exclude<Display, { kind: "alert" | "intro" }>,
+    kind: "alert", elapsed, under: display(snapshot("champion_1", 2, "ALT", "3s", gains, 9, 3)),
     alert: { id: "1", user: "Viewer_34", recipient: null, amount: null, currency: null, seconds: 8, ...data },
   };
 }
 
-const gains = [1220, 1229, 1224, 1235, 1231, 1240, 1234, 1242, 1236, 1245, 1242, 1251];
+const gains = [1220, 1229, 1220, 1229, 1238, 1247, 1238, 1247, 1256, 1265, 1256, 1265, 1274];
 const losses = [1996, 1987, 1978, 1960, 1968, 1941, 1932, 1940, 1922, 1905, 1898, 1888];
 const states: Record<string, Display> = {
   "Winning session": display(snapshot("champion_1", 2, "ALT", "3s", gains, 9, 3)),
+  "Winning session, second page": session(snapshot("champion_1", 2, "ALT", "3s", gains, 9, 3)),
+  "Second page coming in": session(snapshot("champion_1", 2, "ALT", "3s", gains, 9, 3), 200),
+  "Losing session, second page": session(snapshot("diamond_2", 3, "MAIN", "2s", [1000, 991, 982, 991, 982, 973, 964, 955], 1, 6)),
+  "Condensed, winning session": condensed(snapshot("champion_1", 2, "ALT", "3s", gains, 9, 3)),
+  "Condensed, losing session": condensed(snapshot("diamond_2", 3, "MAIN", "2s", [1000, 991, 982, 991, 982, 973, 964, 955], 1, 6)),
+  "Condensed, longest values": condensed(snapshot("supersonic_legend", null, "MAIN", "3s", losses, 12, 18)),
   "Three-digit MMR": display(snapshot("diamond_2", 3, "MAIN", "2s", [1000, 991, 982, 990, 981, 972, 960, 951], 3, 9)),
   "Longest values": display(snapshot("supersonic_legend", null, "MAIN", "3s", losses, 12, 18)),
   "Session start": display(snapshot("grand_champion_1", 1, "MAIN", "2s", [1451], 0, 0)),

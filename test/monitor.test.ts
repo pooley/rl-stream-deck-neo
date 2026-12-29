@@ -127,3 +127,66 @@ test("a new source starts without the alerts of the previous one", () => {
   listener.onMessage(example("valid/full"));
   assert.equal(monitor.display.kind, "snapshot");
 });
+
+test("says why nothing comes, until the first message", () => {
+  const { monitor, listener, text, shown } = setup();
+  listener.onFailure("unreachable");
+  assert.deepEqual([text(), monitor.problem], ["unreachable", "unreachable"]);
+  listener.onFailure("refused", "HTTP 401");
+  assert.equal(text(), "refused");
+  listener.onMessage(example("valid/full"));
+  assert.equal(monitor.problem, null);
+  // From then on, a failure is a cut: the last values stay.
+  listener.onDown();
+  listener.onFailure("unreachable");
+  assert.equal(shown().linkLost, true);
+  assert.equal(monitor.problem, null);
+});
+
+test("shows the session for a moment after each match, once the new MMR has been seen", (t) => {
+  const { monitor, listener } = setup();
+  const start = Date.parse("2026-01-31T18:30:00Z");
+  t.mock.timers.enable({ apis: ["Date"], now: start });
+  const at = (seconds: number) => {
+    t.mock.timers.setTime(start + seconds * 1000);
+    return monitor.display.kind;
+  };
+  const full = JSON.parse(example("valid/full"));
+  let mmr = full.mmr;
+  const send = (more = {}) => listener.onMessage(JSON.stringify({ ...full, mmr, session: { ...full.session, history: [...full.session.history, ...(mmr === full.mmr ? [] : [mmr])] }, ...more }));
+  send();
+  assert.equal(at(5), "snapshot", "no match yet: the first message is not one");
+  mmr += 9;
+  send();
+  assert.equal(at(8), "snapshot");
+  assert.ok(monitor.display.kind === "snapshot" && monitor.display.sessionIn === 1_000);
+  assert.equal(at(9), "session");
+  send();
+  assert.equal(at(18), "session", "the same message again changes nothing");
+  assert.equal(at(19), "snapshot");
+  assert.ok(monitor.display.kind === "snapshot" && !monitor.display.sessionIn && !monitor.display.condensed);
+
+  // An alert covers it: it starts over afterwards.
+  mmr += 9;
+  send();
+  assert.equal(at(24), "session");
+  const alerts = [{ id: "a", type: "follow", user: "Viewer_34", seconds: 8 }];
+  send({ alerts });
+  assert.equal(at(25), "alert");
+  const under = () => (monitor.display.kind === "alert" ? monitor.display.under : null);
+  assert.ok(under()?.kind === "session", "the alert crosses what was there");
+  assert.equal(at(32), "alert");
+  assert.equal(under()?.kind, "snapshot");
+  assert.equal(at(33), "session");
+  assert.equal(at(41), "session");
+  assert.equal(at(43), "snapshot");
+
+  // Another account is not a match.
+  send({ account: "ALT" });
+  assert.equal(at(50), "snapshot");
+  monitor.setView(0);
+  mmr += 9;
+  send({ account: "ALT" });
+  assert.equal(at(55), "snapshot", "everything is on one page");
+  assert.ok(monitor.display.kind === "snapshot" && monitor.display.condensed);
+});

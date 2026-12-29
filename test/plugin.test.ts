@@ -11,10 +11,14 @@ import { test } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { WebSocketServer } from "ws";
-import { startPlugin } from "./deck.ts";
+import { problemDrawing, startPlugin } from "./deck.ts";
+import { drawn } from "./drawn.ts";
 
 const full = readFileSync(new URL("../protocol/v1/examples/valid/full.json", import.meta.url), "utf8");
 const portOf = (server: WebSocketServer | Server): number => (server.address() as AddressInfo).port;
+
+const shows = (item: { value?: string } | undefined, text: string): boolean =>
+  Buffer.from(item?.value?.split(",")[1] ?? "", "base64").toString("utf8").includes(text);
 
 test("the built plugin displays what the provider sends", { timeout: 20_000 }, async (t) => {
   const provider = new WebSocketServer({ host: "127.0.0.1", port: 0 });
@@ -55,8 +59,8 @@ test("the built plugin displays what the provider sends", { timeout: 20_000 }, a
   await waitFor((c) => c.event === "setGlobalSettings" && c.payload?.url === url);
   await toPanel("status", ({ link }) => link === "connected");
 
-  const feedback = await waitFor((c) => c.event === "setFeedback" && c.payload?.mmr?.value === "1131");
-  assert.equal(feedback.payload?.rank.value, "D2");
+  const feedback = await waitFor((c) => c.event === "setFeedback" && shows(c.payload?.["page-mmr"], drawn("1131", 27, 700)));
+  assert.ok(shows(feedback.payload?.["page-mmr"], drawn("DIAM 2", 14.5, 800)));
 
   // The provider disappears: the plugin must dim the display by itself.
   for (const client of provider.clients) client.terminate();
@@ -103,7 +107,7 @@ test("the button sends its request and follows the on/off state", { timeout: 20_
   await waitFor((c) => c.event === "setState" && c.payload?.state === 0);
 
   event("keyDown", { url: "nowhere" });
-  await waitFor((c) => c.event === "showAlert" && c.context === "key");
+  await waitFor((c) => c.event === "setImage" && c.context === "key" && decodeURIComponent(c.payload?.image ?? "").includes(problemDrawing("address")));
   await waitFor((c) => c.event === "sendToPropertyInspector" && c.payload?.reason === "bad-address");
 });
 
@@ -229,13 +233,13 @@ test("the Infobar counts an activity down, then shows the MMR again by itself", 
     payload: { controller: "Neo", coordinates: { column: 0, row: 0 }, isInMultiAction: false, resources: {}, settings: {} },
   });
   send({ event: "didReceiveGlobalSettings", payload: { settings: { url: `ws://127.0.0.1:${portOf(provider)}` } } });
-  const drawn = await waitFor((c) => c.payload?.["activity-label"]?.value === "Robot voice");
+  const started = await waitFor((c) => c.payload?.["activity-label"]?.value === "Robot voice");
   // The app refuses plain SVG text, and then ignores the items that follow.
-  assert.match(drawn.payload?.["activity-icon"]?.value, /^data:image\/svg\+xml;base64,/);
-  assert.doesNotMatch(JSON.stringify(drawn.payload), /<svg/);
+  assert.match(started.payload?.["activity-icon"]?.value, /^data:image\/svg\+xml;base64,/);
+  assert.doesNotMatch(JSON.stringify(started.payload), /<svg/);
   await waitFor((c) => c.payload?.["activity-time"]?.value === "00:01");
   commands.length = 0;
-  await waitFor((c) => c.payload?.mmr?.value === "1131" && c.payload?.["activity-label"]?.enabled === false);
+  await waitFor((c) => shows(c.payload?.["page-mmr"], drawn("1131", 27, 700)) && c.payload?.["activity-label"]?.enabled === false);
 });
 
 test("a provider that starts plays the intro: the keys from black, the picture, then the MMR", { timeout: 30_000 }, async (t) => {
@@ -269,12 +273,41 @@ test("a provider that starts plays the intro: the keys from black, the picture, 
   const opacity = (key: string, value: number) =>
     waitFor((c) => c.event === "setFeedback" && c.payload?.[key]?.enabled === true && c.payload[key].opacity === value);
   await opacity("intro", 1);
-  await opacity("mmr", 1);
+  await opacity("page-mmr", 1);
   const images = commands.filter((c) => c.event === "setImage" && c.context === "key").map((c) => c.payload?.image);
   assert.ok(images.length > 4 && images.slice(1, -1).every((image) => image.includes("fill-opacity")));
   assert.equal(images.at(-1), undefined, "the key has its own image again");
   const shown = commands.filter((c) => c.event === "setFeedback");
-  const first = shown.findIndex((c) => c.payload?.mmr?.enabled);
+  const first = shown.findIndex((c) => c.payload?.["page-mmr"]?.enabled);
   assert.ok(shown.slice(0, first).some((c) => c.payload?.intro?.enabled));
-  assert.ok(shown[first]?.payload?.mmr.opacity < 1);
+  assert.ok(shown[first]?.payload?.["page-mmr"].opacity < 1);
+});
+
+test("the demo runs in the Infobar without any provider, and a new address ends it", { timeout: 20_000 }, async (t) => {
+  const { commands, waitFor, send } = await startPlugin(t);
+  const panel = { action: "com.pooley.rl-stream-deck-neo.mmr", context: "infobar", device: "neo" };
+  send({ event: "willAppear", ...panel, payload: { controller: "Neo", coordinates: { column: 0, row: 0 }, isInMultiAction: false, resources: {}, settings: {} } });
+  send({ event: "propertyInspectorDidAppear", ...panel });
+  const fromPanel = (payload: object) => send({ event: "sendToPlugin", ...panel, payload });
+  const status = (link: string) => waitFor((c) => c.event === "sendToPropertyInspector" && c.payload?.type === "status" && c.payload.link === link);
+  await waitFor((c) => c.event === "setFeedback" && c.payload?.message?.value === "Set up the source");
+
+  fromPanel({ type: "demo", on: true });
+  await waitFor((c) => c.event === "setFeedback" && shows(c.payload?.["page-mmr"], drawn("DEMO", 9, 600).slice(0, 80)));
+  await status("demo");
+  fromPanel({ type: "demo", on: false });
+  commands.length = 0;
+  await waitFor((c) => c.event === "setFeedback" && c.payload?.message?.value === "Set up the source");
+  fromPanel({ type: "demo", on: true });
+  await status("demo");
+  fromPanel({ type: "save", settings: { url: "ws://127.0.0.1:1" } });
+  await status("unreachable");
+  await waitFor((c) => c.event === "setFeedback" && c.payload?.message?.value === "Provider not found");
+  assert.equal(commands.some((c) => c.event === "setGlobalSettings" && "demo" in (c.payload ?? {})), false);
+
+  fromPanel({ type: "test-provider", settings: { url: "ws://127.0.0.1:1" } });
+  const answer = await waitFor((c) => c.event === "sendToPropertyInspector" && c.payload?.type === "test");
+  assert.equal(answer.payload?.result.reason, "unreachable");
+  // Neither OBS nor any key is needed.
+  assert.equal(commands.some((c) => c.event === "setImage"), false);
 });

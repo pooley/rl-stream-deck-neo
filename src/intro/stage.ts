@@ -1,9 +1,13 @@
 import type { Coordinates } from "@elgato/streamdeck";
+import { problemImage } from "../keys/problem.ts";
 import { BLACK, fadedImage } from "./fade.ts";
 import { defaultImages } from "./manifest.ts";
 import { FRAME, rowOpacity, rowsEnd } from "./timeline.ts";
 
 type State = 0 | 1;
+
+/** Time to read why a press failed. */
+export const PROBLEM_TIME = 4_000;
 
 /** What the stage needs from a key of the SDK. */
 export interface StageAction {
@@ -33,6 +37,8 @@ export class Stage {
   #timer: NodeJS.Timeout | undefined;
   /** Keys of the intro in progress, with their row. */
   #playing = new Map<string, number>();
+  /** Keys that show why their last press failed. */
+  readonly #problems = new Map<string, NodeJS.Timeout>();
 
   /** To call when a key appears, before anything is drawn on it. */
   enter(action: StageAction): void {
@@ -40,6 +46,8 @@ export class Stage {
   }
 
   leave(id: string): void {
+    clearInterval(this.#problems.get(id));
+    this.#problems.delete(id);
     this.#keys.delete(id);
     this.#playing.delete(id);
   }
@@ -49,7 +57,7 @@ export class Stage {
     for (const state of options.state === undefined ? ([0, 1] as const) : [options.state]) {
       if (cast) cast.images[state] = image;
     }
-    if (!this.#playing.has(action.id)) await action.setImage(image, options);
+    if (!this.#playing.has(action.id) && !this.#problems.has(action.id)) await action.setImage(image, options);
   }
 
   async setState(action: StageAction, state: State): Promise<void> {
@@ -58,9 +66,36 @@ export class Stage {
     await action.setState(state);
   }
 
+  /**
+   * Shows why a press failed, then gives the key back the images asked for in the meantime.
+   * @param picture see problemPicture
+   */
+  explain(id: string, picture: string): void {
+    this.endProblem(id);
+    const action = this.#keys.get(id)?.action;
+    if (!action || this.#playing.has(id)) return;
+    const startedAt = performance.now();
+    const draw = (): void => {
+      const left = 1 - (performance.now() - startedAt) / PROBLEM_TIME;
+      if (left > 0) void action.setImage(problemImage(picture, left));
+      else this.endProblem(id);
+    };
+    this.#problems.set(id, setInterval(draw, FRAME));
+    draw();
+  }
+
+  /** To call when the key is pressed again. */
+  endProblem(id: string): void {
+    if (!this.#problems.has(id)) return;
+    clearInterval(this.#problems.get(id));
+    this.#problems.delete(id);
+    this.#restore(id);
+  }
+
   /** @returns when the last key will be fully visible, in milliseconds */
   play(): number {
     this.stop();
+    for (const id of [...this.#problems.keys()]) this.endProblem(id);
     for (const [id, { action }] of this.#keys) {
       if (action.coordinates) this.#playing.set(id, action.coordinates.row);
     }
@@ -94,6 +129,10 @@ export class Stage {
 
   #release(id: string): void {
     this.#playing.delete(id);
+    this.#restore(id);
+  }
+
+  #restore(id: string): void {
     const cast = this.#keys.get(id);
     if (!cast) return;
     const { action, images } = cast;

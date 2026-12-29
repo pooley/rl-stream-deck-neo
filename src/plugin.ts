@@ -6,9 +6,13 @@ import { SfxAction } from "./actions/sfx.ts";
 import { openEmblemFolder, type EmblemFolder } from "./emblems/folder.ts";
 import { Intro } from "./intro/intro.ts";
 import { Stage } from "./intro/stage.ts";
-import { sendEmblems, sendPicture, sendSettings, sendStatus, type PanelRequest, type Settings } from "./panel.ts";
+import { language } from "./language.ts";
+import { sendEmblems, sendPicture, sendSettings, sendStatus, sendTest, type PanelRequest, type Settings } from "./panel.ts";
+import { checkSfx } from "./sfx/check.ts";
+import { checkProvider } from "./sources/check.ts";
 import { createSource } from "./sources/create.ts";
-import { Monitor } from "./state/monitor.ts";
+import { DemoSource } from "./sources/demo.ts";
+import { Monitor, SESSION_SECONDS } from "./state/monitor.ts";
 
 const stage = new Stage();
 const intro = new Intro(stage, () => infobar.refresh());
@@ -22,10 +26,18 @@ const monitor: Monitor = new Monitor(
 const infobar = new InfobarAction(() => intro.display(() => monitor.display));
 let settings: Settings = {};
 let folder: EmblemFolder | null = null;
+/** Never saved: an invented MMR must not come back by itself, during a stream for example. */
+let demo = false;
 
 function reportStatus(): void {
-  const badAddress = monitor.link === "none" && Boolean(settings.url);
-  sendStatus(badAddress ? "bad-address" : monitor.link, monitor.lastResult);
+  const { link, problem, lastResult } = monitor;
+  const badAddress = link === "none" && Boolean(settings.url);
+  sendStatus(demo ? "demo" : badAddress ? "bad-address" : (problem ?? link), lastResult);
+}
+
+function setDemo(on: boolean): void {
+  demo = on;
+  monitor.setSource(demo ? new DemoSource(language()) : createSource(settings));
 }
 
 async function loadEmblems(): Promise<void> {
@@ -47,9 +59,11 @@ function apply(next: Settings): void {
   const previous = settings;
   settings = next;
   void loadIntro();
+  monitor.setView(next.view === "condensed" ? 0 : Math.max(3, next.sessionSeconds || SESSION_SECONDS));
   if (next.emblemFolder !== previous.emblemFolder) void loadEmblems();
   if (next.url !== previous.url || next.token !== previous.token || next.pollSeconds !== previous.pollSeconds) {
-    monitor.setSource(createSource(next));
+    // A new address ends the demo.
+    setDemo(false);
   }
 }
 
@@ -70,6 +84,15 @@ streamDeck.ui.onSendToPlugin<PanelRequest>(({ payload }) => {
       // The connection to OBS belongs to the panel of the SFX keys.
       apply({ ...payload.settings, obs: settings.obs });
       void streamDeck.settings.setGlobalSettings(settings);
+      break;
+    case "demo":
+      setDemo(payload.on);
+      break;
+    case "test-provider":
+      void checkProvider(payload.settings).then(sendTest);
+      break;
+    case "test-obs":
+      void checkSfx(payload.obs, payload.folder).then(sendTest);
       break;
     case "reload-emblems":
       void loadEmblems();

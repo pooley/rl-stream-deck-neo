@@ -1,3 +1,4 @@
+import { lightEmblem } from "../emblems/light.ts";
 import { shortName, tierOf, type RankId } from "../protocol/ranks.ts";
 import { hasConsistentHistory, type Activity, type Alert, type Snapshot } from "../protocol/snapshot.ts";
 import { drawAlert, type AlertItem } from "./alert.ts";
@@ -7,26 +8,29 @@ import {
   arrow,
   divisionDots,
   fallbackEmblem,
-  GAIN,
   glow,
   graph,
   linkLostDot,
-  LOSS,
-  NEUTRAL,
   TIER_COLORS,
   voiceIcon,
 } from "./images.ts";
+import { changeColor, contextOf, mmrPicture, rankPicture, sessionPicture, signed, turnOf } from "./mmr.ts";
+import { canWrite } from "./text.ts";
 
 const MESSAGES = {
   en: {
     "no-source": "Set up the source",
     connecting: "Connecting…",
+    unreachable: "Provider not found",
+    refused: "Refused by the provider",
     "invalid-data": "Invalid data",
     incompatible: "Incompatible protocol",
   },
   fr: {
     "no-source": "Configurer la source",
     connecting: "Connexion…",
+    unreachable: "Fournisseur injoignable",
+    refused: "Refusé par le fournisseur",
     "invalid-data": "Données invalides",
     incompatible: "Protocole incompatible",
   },
@@ -46,14 +50,24 @@ export type Display =
       /** Data URI from the emblem folder, null to use the fallback. */
       emblem: string | null;
       linkLost: boolean;
+      /** Everything on one page, in small, instead of large texts on two pages. */
+      condensed?: boolean;
+      /** Milliseconds before the session shows, without any new message. */
+      sessionIn?: number | null;
     }
+  /** Takes the place of the MMR for a moment after a match, with a transition at each end. */
+  | { kind: "session"; elapsed: number; timeLeft: number; under: Extract<Display, { kind: "snapshot" }> }
   /** Drawn over what it interrupts, which shows again when the alert leaves. */
   | { kind: "alert"; alert: Alert; elapsed: number; under: Exclude<Display, { kind: "alert" | "intro" }> }
   /** The picture of the intro, or the usual display that fades in after it. */
   | { kind: "intro"; picture: string | null; opacity: number; under: Display | null };
 
+/** Characters of an emblem that can be sent ten times per second. */
+const LIGHT = 100_000;
+
 /** Every item of layouts/infobar.json. */
 export const ITEM_KEYS = [
+  "page-emblem", "page-mmr", "page-context", "page-session",
   "graph", "glow", "emblem", "rank", "division",
   "account", "playlist", "context", "mmr", "arrow", "change-up", "change-down", "change-flat",
   "wins-label", "wins",
@@ -77,24 +91,16 @@ function hidden(): Feedback {
   return Object.fromEntries(ITEM_KEYS.map((key) => [key, { enabled: false }])) as Feedback;
 }
 
-function signed(value: number): string {
-  return value === 0 ? "0" : `${value > 0 ? "+" : "−"}${Math.abs(value)}`;
-}
-
 function clock(milliseconds: number): string {
   const seconds = Math.ceil(milliseconds / 1000);
   return [Math.floor(seconds / 60), seconds % 60].map((part) => String(part).padStart(2, "0")).join(":");
 }
 
-function changeColor(value: number): string {
-  return value === 0 ? NEUTRAL : value > 0 ? GAIN : LOSS;
-}
-
 /**
  * Values for every item of the layout, hidden ones included, so nothing remains
  * from the previous display. Items cannot move at runtime: those whose position
- * depends on the width of their neighbour exist once per width ("losses-1",
- * "losses-2"...) and only the right one is enabled.
+ * depends on their content exist several times ("alert-user-1", "alert-user-2"...)
+ * and only the right one is enabled.
  */
 export function buildFeedback(display: Display, language: Language = "en"): Feedback {
   if (display.kind === "intro") {
@@ -136,9 +142,37 @@ export function buildFeedback(display: Display, language: Language = "en"): Feed
     return feedback;
   }
 
+  if (display.kind === "session") {
+    const { snapshot, emblem } = display.under;
+    const light = emblem && lightEmblem(emblem);
+    const turn = turnOf(display.elapsed, display.timeLeft);
+    const feedback = buildFeedback(display.under, language);
+    // A heavy emblem stays where it is and only fades under a veil: sending it again would slow the transition down.
+    const heavy = (light?.length ?? 0) > LIGHT;
+    if (snapshot.rank && !heavy) {
+      const { emblem: seen } = turn;
+      feedback["page-emblem"] = seen.opacity > 0
+        ? { enabled: true, value: rankPicture(light, TIER_COLORS[tierOf(snapshot.rank.id)], seen), opacity: 1 }
+        : { enabled: false };
+    }
+    feedback["page-mmr"] = { enabled: true, value: mmrPicture(snapshot, turn, heavy ? 1 - turn.emblem.opacity : 0), opacity: 1 };
+    feedback["page-session"] = { enabled: true, value: sessionPicture(snapshot, turn), opacity: 1 };
+    feedback["page-context"] = { enabled: false };
+    return feedback;
+  }
+
   const { snapshot, emblem } = display;
+  if (dimmed) feedback.link = { enabled: true, value: linkLostDot(), opacity: 1 };
   const { account, playlist, rank, mmr, session } = snapshot;
   const tint = TIER_COLORS[rank ? tierOf(rank.id) : "unranked"];
+
+  if (!display.condensed) {
+    if (rank) show("page-emblem", rankPicture(emblem && lightEmblem(emblem), tint));
+    show("page-mmr", mmrPicture(snapshot));
+    const context = contextOf(snapshot);
+    if (!canWrite(context, 600)) show("page-context", context);
+    return feedback;
+  }
 
   if (rank) {
     show("glow", glow(tint));
@@ -178,6 +212,5 @@ export function buildFeedback(display: Display, language: Language = "en"): Feed
   }
 
   if (hasConsistentHistory(snapshot)) show("graph", graph(session.history, tint));
-  if (dimmed) feedback.link = { enabled: true, value: linkLostDot(), opacity: 1 };
   return feedback;
 }

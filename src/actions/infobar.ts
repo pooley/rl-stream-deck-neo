@@ -1,6 +1,9 @@
-import streamDeck, { SingletonAction, type WillAppearEvent } from "@elgato/streamdeck";
+import { isDeepStrictEqual } from "node:util";
+import { SingletonAction, type WillAppearEvent } from "@elgato/streamdeck";
+import { language } from "../language.ts";
 import { ALERT_FRAME } from "../render/alert.ts";
-import { buildFeedback, type Display, type Feedback } from "../render/feedback.ts";
+import { buildFeedback, type Display, type Feedback, type ItemKey } from "../render/feedback.ts";
+import { SESSION_TURN } from "../render/mmr.ts";
 import { ACTIVITY_FRAME } from "../state/monitor.ts";
 
 const LAYOUT = "layouts/infobar.json";
@@ -28,7 +31,8 @@ export class InfobarAction extends SingletonAction {
   readonly #getDisplay: () => Display;
   #timer: NodeJS.Timeout | undefined;
   #countdown: NodeJS.Timeout | undefined;
-  #sent = "";
+  /** What every copy shows, null when they may differ. */
+  #sent: Feedback | null = null;
 
   constructor(getDisplay: () => Display) {
     super();
@@ -38,7 +42,7 @@ export class InfobarAction extends SingletonAction {
   override async onWillAppear({ action }: WillAppearEvent): Promise<void> {
     if (!action.isNeoInfobar()) return;
     // The new copy may show something newer than the others: the next refresh must reach them all.
-    this.#sent = "";
+    this.#sent = null;
     await action.setFeedbackLayout(LAYOUT);
     await action.setFeedback(this.#feedback());
     this.#followCountdown();
@@ -50,26 +54,34 @@ export class InfobarAction extends SingletonAction {
       this.#timer = undefined;
       this.#followCountdown();
       const feedback = this.#feedback();
-      const content = JSON.stringify(feedback);
-      if (content === this.#sent) return;
-      this.#sent = content;
+      // Only what has changed: the emblem alone can weigh a megabyte, and an alert is redrawn ten times per second.
+      const sent = this.#sent;
+      const changes = Object.entries(feedback).filter(([key, item]) => !sent || !isDeepStrictEqual(item, sent[key as ItemKey]));
+      if (changes.length === 0) return;
+      this.#sent = feedback;
       for (const visible of this.actions) {
-        if (visible.isNeoInfobar()) void visible.setFeedback(feedback);
+        if (visible.isNeoInfobar()) void visible.setFeedback(Object.fromEntries(changes) as Partial<Feedback>);
       }
     }, MIN_INTERVAL);
   }
 
-  /** Nothing new comes from the provider during an activity, an alert or the intro: the animation, then the return to the MMR, are up to us. */
+  /** Nothing new comes from the provider during an activity, an alert, the session or the intro: the animation, then the return to the MMR, are up to us. */
   #followCountdown(): void {
     clearTimeout(this.#countdown);
-    const { kind } = this.#getDisplay();
-    if ((kind !== "activity" && kind !== "alert" && kind !== "intro") || [...this.actions].length === 0) return;
-    const frame = kind === "activity" ? ACTIVITY_FRAME : kind === "alert" ? ALERT_FRAME : MIN_INTERVAL;
-    this.#countdown = setTimeout(() => this.refresh(), frame - MIN_INTERVAL);
+    const display = this.#getDisplay();
+    const { kind } = display;
+    if (kind === "message" || [...this.actions].length === 0) return;
+    let frame = kind === "alert" ? ALERT_FRAME : kind === "activity" ? ACTIVITY_FRAME : MIN_INTERVAL;
+    if (kind === "snapshot") {
+      if (typeof display.sessionIn !== "number") return;
+      frame = display.sessionIn;
+    }
+    // Between its two transitions, the session does not move.
+    if (kind === "session" && display.elapsed >= SESSION_TURN && display.timeLeft > SESSION_TURN) frame = display.timeLeft - SESSION_TURN;
+    this.#countdown = setTimeout(() => this.refresh(), Math.max(0, frame - MIN_INTERVAL));
   }
 
   #feedback(): Feedback {
-    const language = streamDeck.info.application.language === "fr" ? "fr" : "en";
-    return withDataUris(buildFeedback(this.#getDisplay(), language));
+    return withDataUris(buildFeedback(this.#getDisplay(), language()));
   }
 }

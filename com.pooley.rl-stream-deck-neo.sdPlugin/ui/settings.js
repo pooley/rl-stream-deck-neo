@@ -7,7 +7,24 @@ const TEXTS = {
     pick: "Pick an emblem…",
     reload: "Reload",
     pickHelp: "Pick any emblem of the folder, or paste the path of the folder.",
+    test: "Test the connection",
+    testing: "Testing…",
+    tested: "It works: ",
+    noMmr: "no MMR yet",
+    tests: {
+      "bad-address": "Enter an address that starts with ws://, wss://, http:// or https://",
+      unreachable: "Nothing answers at this address. Is your provider running, on this port?",
+      refused: "The provider answered with an error. Check the end of the address, and the token.",
+      silent: "Nothing received in 5 seconds. The provider must send a message as soon as the plugin connects.",
+      invalid: "The provider answers, but its message cannot be used: ",
+    },
+    demoStart: "See the demo",
+    demoStop: "Stop the demo",
+    demoHelp: "The demo shows an invented MMR in the Infobar, with alerts. It needs no provider, and stops with the Stream Deck app.",
     link: {
+      demo: "Demo in progress: this MMR is invented.",
+      unreachable: "Nothing answers at this address, trying again…",
+      refused: "The provider answers with an error, trying again…",
       none: "No address yet",
       "bad-address": "The address must start with ws://, wss://, http:// or https://",
       connecting: "Connecting…",
@@ -21,6 +38,11 @@ const TEXTS = {
       "not-a-folder": "This path is not a folder.",
       "not-readable": "This folder cannot be read.",
     },
+    view: "Display",
+    viewSpread: "Spread out (two pages)",
+    viewCondensed: "Condensed (one page)",
+    viewHelp: "Spread out: the MMR, then the graph of the session for a moment after each match. Condensed: everything on one page.",
+    session: "Show the session for (seconds, 3 at least)",
     intro: "Play an intro when the provider starts",
     introHelp: "The keys of this plugin appear one row after the other. Keys whose image was chosen in the Stream Deck app stay as they are.",
     introPicture: "Infobar image during the intro (optional)",
@@ -43,7 +65,24 @@ const TEXTS = {
     pick: "Choisir un emblème…",
     reload: "Recharger",
     pickHelp: "Choisis n’importe quel emblème du dossier, ou colle le chemin du dossier.",
+    test: "Tester la connexion",
+    testing: "Test en cours…",
+    tested: "Tout marche : ",
+    noMmr: "pas encore de MMR",
+    tests: {
+      "bad-address": "Entre une adresse qui commence par ws://, wss://, http:// ou https://",
+      unreachable: "Rien ne répond à cette adresse. Ton fournisseur est-il lancé, sur ce port ?",
+      refused: "Le fournisseur répond par une erreur. Vérifie la fin de l’adresse et le jeton.",
+      silent: "Rien reçu en 5 secondes. Le fournisseur doit envoyer un message dès que le plugin se connecte.",
+      invalid: "Le fournisseur répond, mais son message est inutilisable : ",
+    },
+    demoStart: "Voir la démo",
+    demoStop: "Arrêter la démo",
+    demoHelp: "La démo affiche un MMR inventé sur l’Infobar, avec des alertes. Elle marche sans fournisseur et s’arrête avec l’application Stream Deck.",
     link: {
+      demo: "Démo en cours : ce MMR est inventé.",
+      unreachable: "Rien ne répond à cette adresse, nouvel essai…",
+      refused: "Le fournisseur répond par une erreur, nouvel essai…",
       none: "Aucune adresse",
       "bad-address": "L’adresse doit commencer par ws://, wss://, http:// ou https://",
       connecting: "Connexion…",
@@ -57,6 +96,11 @@ const TEXTS = {
       "not-a-folder": "Ce chemin n’est pas un dossier.",
       "not-readable": "Ce dossier est illisible.",
     },
+    view: "Affichage",
+    viewSpread: "Étalé (deux pages)",
+    viewCondensed: "Condensé (une page)",
+    viewHelp: "Étalé : le MMR, puis la courbe de la session un moment après chaque match. Condensé : tout sur une page.",
+    session: "Afficher la session pendant (secondes, 3 au minimum)",
     intro: "Jouer une intro au démarrage du fournisseur",
     introHelp: "Les touches de ce plugin apparaissent rangée par rangée. Celles dont l’image a été choisie dans l’application Stream Deck restent telles quelles.",
     introPicture: "Image de l’Infobar pendant l’intro (facultatif)",
@@ -74,42 +118,69 @@ const TEXTS = {
 };
 
 const $ = (id) => document.getElementById(id);
-const FIELDS = ["url", "token", "pollSeconds", "emblemFolder"];
+const FIELDS = ["url", "token", "pollSeconds", "emblemFolder", "sessionSeconds"];
 let text = TEXTS.en;
 let sendToPlugin = () => {};
+let demo = false;
 
 function showWarning(id, message) {
   $(id).textContent = message ?? "";
   $(id).hidden = !message;
 }
 
-function showPoll() {
-  $("poll").hidden = !/^https?:/i.test($("url").value.trim());
+function showTest(message, failed = false) {
+  $("testResult").textContent = message;
+  $("testResult").hidden = !message;
+  $("testResult").classList.toggle("warning", failed);
 }
 
-function save() {
+function showDependent() {
+  $("poll").hidden = !/^https?:/i.test($("url").value.trim());
+  $("session").hidden = $("view").value === "condensed";
+}
+
+function readFields() {
   const settings = {};
   for (const id of FIELDS) {
     const value = $(id).value.trim();
-    if (value) settings[id] = id === "pollSeconds" ? Number(value) : value;
+    if (value) settings[id] = id.endsWith("Seconds") ? Number(value) : value;
   }
+  return settings;
+}
+
+function save() {
+  const settings = readFields();
   const picture = $("introPicture").value.trim();
+  settings.view = $("view").value;
   settings.intro = { enabled: $("introEnabled").checked, ...(picture && { picture }) };
-  showPoll();
+  showDependent();
+  showTest("");
   sendToPlugin({ type: "save", settings });
 }
 
 const receive = {
   settings({ settings }) {
     for (const id of FIELDS) $(id).value = settings[id] ?? "";
+    $("view").value = settings.view ?? "spread";
     $("introEnabled").checked = Boolean(settings.intro?.enabled);
     $("introPicture").value = settings.intro?.picture ?? "";
-    showPoll();
+    showDependent();
   },
   status({ link, problem, graphHidden }) {
     $("status").textContent = text.link[link];
-    $("status").classList.toggle("warning", link === "lost" || link === "bad-address");
+    $("status").classList.toggle("warning", ["lost", "bad-address", "unreachable", "refused"].includes(link));
+    demo = link === "demo";
+    $("demo").textContent = demo ? text.demoStop : text.demoStart;
     showWarning("problem", problem ? text.problem + problem : graphHidden ? text.graphHidden : null);
+  },
+  test({ result }) {
+    $("test").disabled = false;
+    if (result.ok) {
+      showTest(`${text.tested}${result.account} ${result.playlist}, ${result.mmr ?? text.noMmr}`);
+      return;
+    }
+    const { reason, detail } = result;
+    showTest(text.tests[reason] + (detail ? (reason === "invalid" ? detail : ` (${detail})`) : ""), true);
   },
   picture({ error }) {
     showWarning("pictureError", error && text.pictureErrors[error]);
@@ -145,7 +216,13 @@ function pickedPath(input) {
   return path;
 }
 
-for (const id of [...FIELDS, "introEnabled", "introPicture"]) $(id).addEventListener("change", save);
+for (const id of [...FIELDS, "view", "introEnabled", "introPicture"]) $(id).addEventListener("change", save);
+$("demo").addEventListener("click", () => sendToPlugin({ type: "demo", on: !demo }));
+$("test").addEventListener("click", () => {
+  $("test").disabled = true;
+  showTest(text.testing);
+  sendToPlugin({ type: "test-provider", settings: readFields() });
+});
 $("playIntro").addEventListener("click", () => sendToPlugin({ type: "play-intro" }));
 $("introFile").addEventListener("change", ({ target }) => {
   const path = pickedPath(target);

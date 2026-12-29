@@ -11,6 +11,12 @@
     <input id="url" type="text" spellcheck="false" placeholder="ws://127.0.0.1:8765" />
     <p id="status" role="status"></p>
     <p id="problem" class="warning" hidden></p>
+    <div class="buttons">
+      <button id="test" type="button" data-text="test"></button>
+      <button id="demo" type="button" data-text="demoStart"></button>
+    </div>
+    <p id="testResult" role="status" hidden></p>
+    <p data-text="demoHelp"></p>
 
     <div id="poll" hidden>
       <label for="pollSeconds" data-text="poll"></label>
@@ -30,6 +36,17 @@
     <p data-text="pickHelp"></p>
     <p id="folderError" class="warning" hidden></p>
     <div id="emblems"></div>
+
+    <label for="view" data-text="view"></label>
+    <select id="view">
+      <option value="spread" data-text="viewSpread"></option>
+      <option value="condensed" data-text="viewCondensed"></option>
+    </select>
+    <p data-text="viewHelp"></p>
+    <div id="session">
+      <label for="sessionSeconds" data-text="session"></label>
+      <input id="sessionSeconds" type="number" min="3" max="60" step="1" placeholder="10" />
+    </div>
 
     <label class="check"><input id="introEnabled" type="checkbox" /> <span data-text="intro"></span></label>
     <p data-text="introHelp"></p>

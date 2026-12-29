@@ -3,8 +3,13 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { Ajv } from "ajv";
 import { parseSnapshot, type Alert, type Snapshot } from "../src/protocol/snapshot.ts";
-import { buildFeedback, ITEM_KEYS, type Feedback, type ItemKey } from "../src/render/feedback.ts";
-import { activityBar, graph } from "../src/render/images.ts";
+import { buildFeedback, ITEM_KEYS, type Display, type Feedback, type ItemKey } from "../src/render/feedback.ts";
+import { rankName, type RankId } from "../src/protocol/ranks.ts";
+import { activityBar, graph as smallGraph } from "../src/render/images.ts";
+import { graph, mmrPicture, sessionPicture } from "../src/render/mmr.ts";
+import { OXANIUM } from "../src/render/oxanium.ts";
+import { measure } from "../src/render/text.ts";
+import { drawn } from "./drawn.ts";
 
 const json = (path: string) => JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8"));
 const layout = json("../com.pooley.rl-stream-deck-neo.sdPlugin/layouts/infobar.json");
@@ -18,6 +23,10 @@ function example(name: string): Snapshot {
 
 function render(snapshot: Snapshot, linkLost = false, emblem: string | null = null): Feedback {
   return buildFeedback({ kind: "snapshot", snapshot, emblem, linkLost });
+}
+
+function condensed(snapshot: Snapshot): Feedback {
+  return buildFeedback({ kind: "snapshot", snapshot, emblem: null, linkLost: false, condensed: true });
 }
 
 function value(feedback: Feedback, key: ItemKey): string | null {
@@ -46,8 +55,94 @@ test("the layout and the renderer know the same items", () => {
   assert.deepEqual(keys.sort(), [...ITEM_KEYS].sort());
 });
 
-test("shows a full snapshot", () => {
-  const feedback = render(example("full"));
+test("draws the MMR in two images, and leaves nothing to the app", () => {
+  assert.deepEqual(visible(render(example("full"))), ["page-emblem", "page-mmr"]);
+  assert.deepEqual(visible(render(example("unknown-mmr"))), ["page-mmr"], "no emblem without a rank");
+});
+
+const mmrOf = (change: (snapshot: Snapshot) => void = () => {}): string => {
+  const snapshot = structuredClone(example("full"));
+  change(snapshot);
+  return mmrPicture(snapshot);
+};
+test("writes the rank, the MMR, the last match and the session", () => {
+  const image = mmrOf();
+  for (const text of [
+    drawn("DIAM 2", 14.5, 800), drawn("DIV 3", 10, 600), drawn("MAIN", 9, 600).slice(0, 40),
+    drawn("1131", 27, 700), drawn("4", 15, 700), drawn("+7", 13.5, 700), drawn("(8W 7L)", 10.5, 600),
+  ]) assert.ok(image.includes(text));
+  const lost = mmrOf((s) => (s.session = { ...s.session, wins: 12, losses: 18, delta: -108, lastDelta: -10 }));
+  for (const text of [drawn("10", 15, 700), drawn("−108", 13.5, 700), drawn("(12W 18L)", 10.5, 600)]) assert.ok(lost.includes(text));
+});
+
+test("points up above a gain, down below a loss, nowhere without a change", () => {
+  const triangle = (lastDelta: number | null) => /translate\([\d.]+ ([\d.]+)\)" d="(M0 [06])/.exec(mmrOf((s) => (s.session.lastDelta = lastDelta)))?.slice(1);
+  assert.deepEqual(triangle(9), ["6.5", "M0 6"]);
+  assert.deepEqual(triangle(-9), ["20.5", "M0 0"]);
+  assert.equal(triangle(0), undefined);
+  assert.equal(triangle(null), undefined);
+});
+
+test("the longest texts leave room for one another", () => {
+  const name = measure("UNRANKED", { size: 14.5, weight: 800 });
+  const session = measure("−1234", { size: 13.5, weight: 700 }) + 4 + measure("(100W 100L)", { size: 10.5, weight: 600 });
+  assert.ok(9 + name < 116 && 225 - session > 9 + measure("DIV 4", { size: 10, weight: 600 }));
+});
+
+test("names every rank", () => {
+  assert.deepEqual(["diamond_2", "grand_champion_3", "supersonic_legend", "unranked"].map((id) => rankName(id as RankId)), ["DIAM 2", "GC 3", "SSL", "UNRANKED"]);
+});
+
+test("leaves to the app the names whose letters it cannot draw", () => {
+  const feedback = render({ ...example("full"), account: "メイン" });
+  assert.equal(value(feedback, "page-context"), "メイン 2v2");
+  assert.equal(value(render({ ...example("full"), account: "Éloïse", playlist: "hoops" }), "page-context"), null);
+});
+
+const session = (elapsed: number, timeLeft = 10_000 - elapsed): Display =>
+  ({ kind: "session", elapsed, timeLeft, under: { kind: "snapshot", snapshot: example("full"), emblem: null, linkLost: false } });
+
+const pages = (elapsed: number) => {
+  const feedback = buildFeedback(session(elapsed));
+  return { mmr: value(feedback, "page-mmr")!, session: value(feedback, "page-session")! };
+};
+
+test("the outline goes round clockwise while the texts leave, then the same film plays backwards", () => {
+  const frames = Array.from({ length: 9 }, (_, i) => i * 100);
+  const film = frames.map((time) => pages(time));
+  for (const { session } of film) assert.match(session, /stroke-opacity="1\.00"/, "never a dark moment");
+  // Highest point of the graph's way, then the sides crossed by the outline: left, top, right.
+  const drawnTo = film.map(({ session }) => Number(/<circle cx="(\d+)"/.exec(session)?.[1] ?? 0));
+  assert.ok(drawnTo.every((x, i) => x >= (drawnTo[i - 1] ?? 0)) && drawnTo[0] === 0 && drawnTo.at(-1)! > 130, `${drawnTo}`);
+  assert.ok(film[0]!.session.includes("M.5 43V") === true && !film[8]!.session.includes("M.5 43V"), "leaves the left edge");
+  assert.ok(!film[0]!.session.includes("M231.5 7V") && film[8]!.session.includes("M231.5 7V"), "reaches the right one");
+  assert.match(film[2]!.mmr, /translate\(-[\d.]+ 0\.0\)[^]*translate\([\d.]+ 0\.0\)/, "the rank to the left, the MMR to the right");
+  assert.deepEqual(frames.map((time) => pages(10_000 - time - 200)).map(({ mmr, session }) => ({ mmr, session })), film);
+  const rise = film.map(({ session }) => /<g transform="translate\(0\.0 ([\d.]+)\)"[^>]*><path d="M32 [^>]*stroke-opacity="0\.6"/.exec(session)?.[1]).filter(Boolean).map(Number);
+  assert.ok(rise.length > 2 && rise.every((y, i) => i === 0 || y < rise[i - 1]!), "the dashed line rises with the starting MMR");
+  assert.ok(pages(9_950).mmr.includes(drawn("1131", 27, 700)), "the MMR is back before the end");
+});
+
+test("both ends of the way of the outline match its usual places", () => {
+  // [side, position along the side, opacity] of the pieces, compared to the gradients of the still outline.
+  const first = pages(0).session;
+  assert.ok(first.includes("M7 .5H11") && !/M[12]\d\d 49\.5H/.test(first));
+});
+
+const PNG = "data:image/png;base64,";
+test("the emblem grows and fades, made small once", () => {
+  const { under } = session(0) as Extract<Display, { kind: "session" }>;
+  const image = (time: number, emblem: string) => value(buildFeedback({ ...session(time), under: { ...under, emblem } } as Display), "page-emblem");
+  const small = `${PNG}AA==`;
+  assert.match(image(200, small)!, /<g opacity="0\.[1-5]\d*" transform="translate\([^)]+\) scale\(1\.\d+\)">/);
+  assert.equal(image(5_000, small), null);
+  // Too heavy and not readable here: it stays in place, under a veil.
+  const heavy = PNG + "A".repeat(200_000);
+  assert.equal(image(200, heavy), image(5_000, heavy));
+});
+
+test("the condensed view shows a full snapshot on one page", () => {
+  const feedback = condensed(example("full"));
   assert.deepEqual(visible(feedback), [
     "graph", "glow", "emblem", "rank", "division", "account", "playlist", "mmr", "arrow", "change-up",
     "wins-label", "wins", "losses-label-1", "losses-1", "start-1", "delta",
@@ -62,7 +157,7 @@ test("shows a full snapshot", () => {
 test("moves the neighbours of longer numbers", () => {
   const snapshot = example("full");
   snapshot.session = { ...snapshot.session, wins: 12, losses: 18, delta: -108, lastDelta: -10 };
-  const feedback = render(snapshot);
+  const feedback = condensed(snapshot);
   assert.equal(value(feedback, "losses-2"), "18");
   assert.equal(value(feedback, "losses-1"), null);
   assert.equal(value(feedback, "start-3"), "1239");
@@ -72,13 +167,13 @@ test("moves the neighbours of longer numbers", () => {
 });
 
 test("joins the account and a playlist name that is not two characters long", () => {
-  const feedback = render({ ...example("full"), playlist: "hoops" });
+  const feedback = condensed({ ...example("full"), playlist: "hoops" });
   assert.equal(value(feedback, "context"), "MAIN hoops");
   assert.equal(value(feedback, "playlist"), null);
 });
 
 test("shows a dash and no starting MMR when the MMR is unknown", () => {
-  const feedback = render(example("unknown-mmr"));
+  const feedback = condensed(example("unknown-mmr"));
   assert.equal(value(feedback, "mmr"), "–");
   assert.deepEqual(visible(feedback), [
     "account", "playlist", "mmr", "wins-label", "wins", "losses-label-1", "losses-1",
@@ -86,20 +181,61 @@ test("shows a dash and no starting MMR when the MMR is unknown", () => {
 });
 
 test("hides the graph with a single point or an inconsistent history", () => {
-  assert.equal(value(render(example("session-start")), "graph"), null);
-  assert.equal(value(render(example("history-mismatch")), "graph"), null);
+  assert.equal(value(condensed(example("session-start")), "graph"), null);
+  assert.equal(value(condensed(example("history-mismatch")), "graph"), null);
+});
+
+test("the small graph draws a flat line for a constant MMR", () => {
+  assert.match(smallGraph([1000, 1000], "#ffffff") ?? "", /M0\.0 14\.5L105\.0 14\.5/);
+});
+
+test("the session takes the whole Infobar: its graph, its gain and its record", () => {
+  const feedback = buildFeedback(session(5_000));
+  assert.deepEqual(visible(feedback), ["page-mmr", "page-session"]);
+  const image = value(feedback, "page-session")!;
+  assert.ok(!value(feedback, "page-mmr")!.includes("<path"), "nothing is left of the MMR");
+  for (const text of ["url(#area)", drawn("+7", 22, 700), drawn("W 8", 10.5, 600), drawn("L 7", 10.5, 600), drawn("SESSION", 8, 600).slice(0, 40), drawn("1124", 8, 600)]) assert.ok(image.includes(text));
+  const noRecord = { ...example("full").session, wins: null };
+  assert.ok(sessionPicture({ ...example("full"), session: noRecord }).includes(drawn("+7", 22, 700)));
+  assert.ok(measure("−1234", { size: 22, weight: 700 }) < 225 - 146 - 3, "the gain stays clear of the graph");
+});
+
+test("the streak is next to its side, from two matches on, when each match is known", () => {
+  const streaks = (results: string, wins = results.split("W").length - 1) => {
+    const base = example("full");
+    const history = [...results].reduce((all, result) => [...all, all.at(-1)! + (result === "W" ? 9 : -9)], [1000]);
+    const image = sessionPicture({ ...base, mmr: history.at(-1)!, session: { ...base.session, history, wins, losses: results.split("L").length - 1 } });
+    const found = [" (2)", " (3)", " (4)"].filter((text) => image.includes(drawn(text, 10.5, 600)));
+    return found.map((text) => text + (image.indexOf(drawn(text, 10.5, 600)) < image.indexOf(drawn("L 1", 10.5, 600).slice(0, 30)) ? "W" : "L"));
+  };
+  assert.deepEqual(streaks("LWW"), [" (2)W"]);
+  assert.deepEqual(streaks("WWLLL"), [" (3)L"]);
+  assert.deepEqual(streaks("WLWWWW"), [" (4)W"], "and nothing about the older ones");
+  assert.deepEqual(streaks("WWL"), []);
+  assert.deepEqual(streaks("LWW", 3), [], "a match is missing");
+});
+
+test("no graph with a single value", () => assert.equal(graph([1131], "#ffffff"), ""));
+
+test("the graph leaves room for the numbers and never goes beyond the real values", () => {
+  for (const history of [[1124, 1115, 1123, 1130, 1121, 1127, 1131], [900, 1300, 1300, 900], [1131, 1131], Array.from({ length: 200 }, (_, i) => 1000 + (i % 7) * 9)]) {
+    const image = graph(history, "#1d7bff");
+    const line = / d="(M[^"]+)" fill="none"/.exec(image)![1]!.match(/-?[\d.]+/g)!.map(Number);
+    line.forEach((n, i) => assert.ok(i % 2 ? n >= 5 && n <= 45 : n >= 32 && n <= 146, `${n}`));
+    assert.doesNotMatch(image, /NaN/);
+  }
 });
 
 test("dims old values and signals them when stale or disconnected", () => {
   for (const feedback of [render(example("stale")), render(example("full"), true)]) {
-    assert.ok(feedback.mmr.enabled && feedback.mmr.opacity === 0.5);
+    assert.ok(feedback["page-mmr"].enabled && feedback["page-mmr"].opacity === 0.5);
     assert.ok(feedback.link.enabled && feedback.link.opacity === 1);
   }
 });
 
 test("prefers the emblem of the folder to the fallback", () => {
-  assert.equal(value(render(example("full"), false, "data:image/png;base64,AA=="), "emblem"), "data:image/png;base64,AA==");
-  assert.match(value(render(example("full")), "emblem") ?? "", /^<svg /);
+  assert.match(value(render(example("full"), false, "data:image/png;base64,AA=="), "page-emblem") ?? "", /<image [^>]*xlink:href="data:image\/png;base64,AA=="/);
+  assert.doesNotMatch(value(render(example("full")), "page-emblem") ?? "", /<image/);
 });
 
 test("a message replaces everything else", () => {
@@ -134,7 +270,7 @@ function renderAlert(data: Partial<Alert>, elapsed: number, language: "en" | "fr
 test("an alert crosses the MMR, then replaces it, then brings it back", () => {
   const before = visible(render(example("full")));
   assert.deepEqual(visible(renderAlert({ amount: 42 }, 0)), [...before, "alert-back", "alert-front"]);
-  assert.deepEqual(visible(renderAlert({ amount: 42 }, 4_000)), ["alert-back", "alert-user-1", "alert-front", "alert-amount-1", "alert-unit"]);
+  assert.deepEqual(visible(renderAlert({ amount: 42 }, 4_000)), ["alert-back", "alert-user-1", "alert-front"]);
   assert.deepEqual(visible(renderAlert({ amount: 42 }, 7_900)), [...before, "alert-back", "alert-front"]);
 });
 
@@ -148,11 +284,20 @@ test("the name of an alert is pure white and only a number needs the block", () 
 
 test("writes the number of an alert in the language of the app", () => {
   const tip = { type: "tip", amount: 12.5, currency: "€" } as const;
-  assert.equal(value(renderAlert(tip, 4_000), "alert-tip-2"), "12,50\u00a0€");
-  assert.equal(value(renderAlert(tip, 4_000, "en"), "alert-tip-2"), "€12.50");
-  assert.equal(value(renderAlert({ ...tip, amount: 5 }, 4_000), "alert-tip-1"), "5\u00a0€");
-  assert.equal(value(renderAlert({ type: "sub", amount: 12 }, 4_000), "alert-unit"), "mois");
-  assert.equal(value(renderAlert({ type: "cheer", amount: 1000 }, 4_000), "alert-amount-2"), "1\u00a0000");
+  const starts = (data: Partial<Alert>, text: string, language?: "en" | "fr") => {
+    // Same letters whatever their size: only the spacing changes the moves between them.
+    const letters = [...text].filter((letter) => letter !== " ").map((letter) => OXANIUM[500][letter]![1]);
+    const image = value(renderAlert(data, 4_000, language), "alert-front")!;
+    let at = 0;
+    for (const letter of letters) assert.ok((at = image.indexOf(letter, at) + 1) > 0, `${text} : ${letter}`);
+  };
+  starts(tip, "12,50 €");
+  starts(tip, "€12.50", "en");
+  starts({ type: "sub", amount: 12 }, "12mois");
+  starts({ type: "cheer", amount: 1000 }, "1 000bits");
+  // A letter without outline: the app writes the number.
+  assert.equal(value(renderAlert({ ...tip, currency: "₿" }, 4_000), "alert-tip-2"), "12,50\u00a0₿");
+  assert.equal(value(renderAlert({ ...tip, amount: 5, currency: "₿" }, 4_000), "alert-tip-1"), "5\u00a0₿");
 });
 
 test("a longer name takes a smaller size, a gifted sub names who received it", () => {
@@ -163,7 +308,7 @@ test("a longer name takes a smaller size, a gifted sub names who received it", (
 });
 
 test("draws a flat line for a constant MMR", () => {
-  assert.match(graph([1000, 1000], "#ffffff") ?? "", /M0\.0 14\.5L105\.0 14\.5/);
+  assert.match(graph([1000, 1000], "#ffffff"), /M32 25\.0L33 25\.0L.*L146 25\.0"/);
 });
 
 test("the activity background is equally dark for every color", () => {

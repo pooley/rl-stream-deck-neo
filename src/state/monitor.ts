@@ -1,16 +1,33 @@
 import type { Emblem } from "../emblems/folder.ts";
 import type { RankId } from "../protocol/ranks.ts";
-import { parseSnapshot, type Alert, type ParseResult, type Snapshot } from "../protocol/snapshot.ts";
+import { hasConsistentHistory, parseSnapshot, type Alert, type ParseResult, type Snapshot } from "../protocol/snapshot.ts";
 import type { Display } from "../render/feedback.ts";
-import type { Source } from "../sources/source.ts";
+import type { Source, SourceProblem } from "../sources/source.ts";
 
 /** Between two drawings of an activity, in milliseconds. */
 export const ACTIVITY_FRAME = 250;
+
+/** The new MMR shows first, then the session. */
+const SESSION_DELAY = 4_000;
+export const SESSION_SECONDS = 10;
+/** Time for the shape of an alert to hide what was there. */
+const ALERT_CROSSING = 1_000;
+
+type UsualDisplay = Extract<Display, { kind: "activity" | "snapshot" }>;
 
 /** A shorter cut is a hiccup, not a provider that starts. */
 const MIN_OFFLINE = 5_000;
 
 export type Link = "none" | "connecting" | "connected" | "lost";
+
+/** One more value in the history of the session. */
+function isNewMatch(before: Snapshot, after: Snapshot): boolean {
+  return (
+    after.session.history.length > 1 &&
+    hasConsistentHistory(after) &&
+    before.session.history.join() !== after.session.history.join()
+  );
+}
 
 /** Follows one source and says what the Infobar must display. */
 export class Monitor {
@@ -25,10 +42,15 @@ export class Monitor {
   /** The last valid message came through the current connection. */
   #live = false;
   #link: Link = "none";
+  /** Why nothing came yet from this source. */
+  #problem: SourceProblem | null = null;
   /** Ids of the alerts in the last message: already shown or waiting. */
   #knownAlerts = new Set<string>();
   #waiting: Alert[] = [];
   #alert: { alert: Alert; startedAt: number } | null = null;
+  #sessionTime = SESSION_SECONDS * 1000;
+  /** When the session shows, after the last match. */
+  #sessionAt: number | null = null;
 
   /** @param onProviderStart called at the first valid message after a real absence, not when the provider was already there */
   constructor(onChange: () => void, onProviderStart: () => void = () => {}) {
@@ -46,8 +68,20 @@ export class Monitor {
     return this.#link;
   }
 
+  /** Why nothing came yet, for the settings panel. */
+  get problem(): SourceProblem | null {
+    return this.#problem;
+  }
+
   setEmblems(emblems: Record<RankId, Emblem> | null): void {
     this.#emblems = emblems;
+    this.#onChange();
+  }
+
+  /** @param sessionSeconds how long the session shows after each match, 0 when the MMR and its graph share one page */
+  setView(sessionSeconds: number): void {
+    this.#sessionTime = sessionSeconds * 1000;
+    if (sessionSeconds === 0) this.#sessionAt = null;
     this.#onChange();
   }
 
@@ -60,7 +94,9 @@ export class Monitor {
     this.#knownAlerts.clear();
     this.#waiting = [];
     this.#alert = null;
+    this.#sessionAt = null;
     this.#live = false;
+    this.#problem = null;
     this.#link = source ? "connecting" : "none";
     this.#offlineSince = source ? performance.now() : null;
     source?.start({
@@ -69,6 +105,12 @@ export class Monitor {
         this.#live = false;
         this.#link = "lost";
         this.#offlineSince ??= performance.now();
+        if (!this.#lastResult) this.#problem ??= "unreachable";
+        this.#onChange();
+      },
+      onFailure: (problem) => {
+        if (this.#lastResult || problem === this.#problem) return;
+        this.#problem = problem;
         this.#onChange();
       },
     });
@@ -82,11 +124,11 @@ export class Monitor {
       return { kind: "message", id: "incompatible" };
     }
     if (!this.#snapshot) {
-      return { kind: "message", id: result ? "invalid-data" : "connecting" };
+      return { kind: "message", id: result ? "invalid-data" : (this.#problem ?? "connecting") };
     }
     const now = Date.now();
-    const under = this.#withoutAlert(this.#snapshot, now);
     const current = this.#currentAlert(now);
+    const under = this.#withSession(this.#withoutAlert(this.#snapshot, now), now, current?.startedAt ?? null);
     return current ? { kind: "alert", alert: current.alert, elapsed: now - current.startedAt, under } : under;
   }
 
@@ -99,8 +141,24 @@ export class Monitor {
     return this.#alert;
   }
 
+  /** Lays the session over the MMR when its time has come. An alert or an activity comes first: the session starts over after it. */
+  #withSession(usual: UsualDisplay, now: number, alertAt: number | null): UsualDisplay | Extract<Display, { kind: "session" }> {
+    if (this.#sessionAt === null || !this.#live) return usual;
+    // An alert crosses the session as it was, then hides it.
+    const crossed = alertAt !== null && now - alertAt < ALERT_CROSSING;
+    if (usual.kind === "activity" || (alertAt !== null && !crossed)) {
+      this.#sessionAt = Math.max(this.#sessionAt, now);
+      return usual;
+    }
+    const elapsed = (crossed ? alertAt : now) - this.#sessionAt;
+    if (elapsed < 0) return { ...usual, sessionIn: -elapsed };
+    if (elapsed < this.#sessionTime) return { kind: "session", elapsed, timeLeft: this.#sessionTime - elapsed, under: usual };
+    this.#sessionAt = null;
+    return usual;
+  }
+
   /** The activity while it lasts, otherwise the MMR. */
-  #withoutAlert(snapshot: Snapshot, now: number): Exclude<Display, { kind: "alert" | "intro" }> {
+  #withoutAlert(snapshot: Snapshot, now: number): UsualDisplay {
     const { activity } = snapshot;
     if (activity && activity.endsAt > now) {
       return {
@@ -118,13 +176,18 @@ export class Monitor {
       snapshot,
       emblem: emblem?.status === "found" ? emblem.dataUri : null,
       linkLost: !this.#live,
+      condensed: this.#sessionTime === 0,
     };
   }
 
   #receive(text: string): void {
     this.#link = "connected";
+    this.#problem = null;
     this.#lastResult = parseSnapshot(text);
     if (this.#lastResult.ok) {
+      const next = this.#lastResult.snapshot;
+      if (this.#snapshot?.account !== next.account || this.#snapshot.playlist !== next.playlist) this.#sessionAt = null;
+      else if (this.#sessionTime > 0 && isNewMatch(this.#snapshot, next)) this.#sessionAt = Date.now() + SESSION_DELAY;
       this.#snapshot = this.#lastResult.snapshot;
       this.#live = true;
       const absent = this.#offlineSince !== null && performance.now() - this.#offlineSince >= MIN_OFFLINE;

@@ -1,6 +1,7 @@
 import type { Alert, AlertType } from "../protocol/snapshot.ts";
 import type { Language } from "./feedback.ts";
 import { backgroundOpacity, svg } from "./images.ts";
+import { canWrite, measure, write } from "./text.ts";
 
 /** Between two drawings of an alert, in milliseconds. */
 export const ALERT_FRAME = 100;
@@ -61,14 +62,24 @@ const LETTER_GAP = 3.2;
 const WORD_GAP = 4;
 
 /** Left edge of the slanted shape, one value per frame. Its bottom is 10 px further left. */
-const OPENING = [-70, -10, 65, 140, 205, 246];
+export const OPENING = [-70, -10, 65, 140, 205, 246];
 const SETTLING = [222, 196, 182, 178];
 const CLOSING = [150, 90, 25, -40, -85];
-const SHAPE_WIDTH = 96;
-const SLANT = 10;
+export const SHAPE_WIDTH = 96;
+export const SLANT = 10;
 const BLOCK = SETTLING.at(-1)!;
 const TEXT_LEFT = 44;
 const ART_WIDTH = 60;
+
+/** Middle of the texts in the block, from its left edge, and their greatest width. */
+const VALUE = { center: 25, width: 48 };
+/** Pure black, thin and spaced out: small dark letters look smudged on such vivid colors. */
+const value = (text: string, x: number, y: number, size: number, spacing: number): string => {
+  const style = { size, weight: 500, spacing } as const;
+  const ratio = Math.min(1, VALUE.width / measure(text, style));
+  // A smaller text stays at the same middle height.
+  return write(text, x, y - (size * 0.7 * (1 - ratio)) / 2, { size: size * ratio, weight: 500, spacing: spacing * ratio, color: "#000000", anchor: "middle" });
+};
 
 export type AlertItem =
   | "alert-back" | "alert-front"
@@ -105,13 +116,9 @@ function describe({ type, amount, currency }: Alert, language: Language): { titl
   }
 }
 
-/** Slanted shape with a thin line on both sides. */
-function shape(left: number, color: string): string {
+export function shape(left: number, color: string): string {
   const right = left + SHAPE_WIDTH;
-  return (
-    `<path d="M${left} 0H${right}L${right - SLANT} 50H${left - SLANT}Z" fill="${color}"/>` +
-    `<path d="M${left - 3.5} 0H${left - 2}L${left - 2 - SLANT} 50H${left - 3.5 - SLANT}ZM${right + 2} 0H${right + 3.5}L${right + 3.5 - SLANT} 50H${right + 2 - SLANT}Z" fill="${color}" fill-opacity="0.6"/>`
-  );
+  return `<path d="M${left} 0H${right}L${right - SLANT} 50H${left - SLANT}Z" fill="${color}"/>`;
 }
 
 /** Stripes that move to the right and fade before the texts. */
@@ -215,10 +222,17 @@ export function drawAlert(alert: Alert, elapsed: number, language: Language): Al
     }
     front += shape(block, main);
   }
+  // The texts of the block come with it, unless a letter must be left to the app.
+  const written = amount?.replace(/\s/g, " ") ?? "";
+  const native = !canWrite(written, 500);
+  if (block !== null && !native) {
+    const x = block + VALUE.center;
+    front += unit ? value(written, x, 27, 23, 1) + value(unit, x - 2, 41, 11, 0.7) : value(written, x, 33, 23, 1);
+  }
   if (front) items["alert-front"] = { value: svg(232, 50, front) };
 
-  // The number cannot slide with the block: it appears when the block is almost in place.
-  if (block !== null && block <= BLOCK + 4 && amount !== null) {
+  // An item cannot slide with the block: it appears when the block is almost in place.
+  if (native && block !== null && block <= BLOCK + 4 && amount !== null) {
     const step = amount.length <= 3 ? 1 : amount.length <= 7 ? 2 : 3;
     items[`alert-${unit ? "amount" : "tip"}-${step}`] = { value: amount, color: dark };
     if (unit) items["alert-unit"] = { value: unit, color: dark };
