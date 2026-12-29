@@ -1,6 +1,9 @@
-import { shortName, tierOf } from "../protocol/ranks.ts";
-import { hasConsistentHistory, type Snapshot } from "../protocol/snapshot.ts";
+import { shortName, tierOf, type RankId } from "../protocol/ranks.ts";
+import { hasConsistentHistory, type Activity, type Alert, type Snapshot } from "../protocol/snapshot.ts";
+import { drawAlert, type AlertItem } from "./alert.ts";
 import {
+  activeBadge,
+  activityBar,
   arrow,
   divisionDots,
   fallbackEmblem,
@@ -11,6 +14,7 @@ import {
   LOSS,
   NEUTRAL,
   TIER_COLORS,
+  voiceIcon,
 } from "./images.ts";
 
 const MESSAGES = {
@@ -34,13 +38,17 @@ export type Language = keyof typeof MESSAGES;
 /** What the Infobar has to show. */
 export type Display =
   | { kind: "message"; id: MessageId }
+  /** Takes the place of the MMR until it ends. `frame` moves the voice icon and the badge. */
+  | { kind: "activity"; activity: Activity; timeLeft: number; frame: number; rank: RankId }
   | {
       kind: "snapshot";
       snapshot: Snapshot;
       /** Data URI from the emblem folder, null to use the fallback. */
       emblem: string | null;
       linkLost: boolean;
-    };
+    }
+  /** Drawn over what it interrupts, which shows again when the alert leaves. */
+  | { kind: "alert"; alert: Alert; elapsed: number; under: Exclude<Display, { kind: "alert" }> };
 
 /** Every item of layouts/infobar.json. */
 export const ITEM_KEYS = [
@@ -50,14 +58,27 @@ export const ITEM_KEYS = [
   "losses-label-1", "losses-1", "losses-label-2", "losses-2",
   "start-1", "start-2", "start-3", "delta",
   "link", "message",
+  "activity-icon", "activity-title", "activity-badge",
+  "activity-label", "activity-detail", "activity-time", "activity-bar",
+  "alert-back", "alert-user-1", "alert-user-2", "alert-user-3", "alert-user-up-1", "alert-user-up-2", "alert-recipient",
+  "alert-front", "alert-amount-1", "alert-amount-2", "alert-amount-3", "alert-unit", "alert-tip-1", "alert-tip-2", "alert-tip-3",
 ] as const;
 
 export type ItemKey = (typeof ITEM_KEYS)[number];
 export type Item = { enabled: false } | { enabled: true; value: string; color?: string; opacity: 0.5 | 1 };
 export type Feedback = Record<ItemKey, Item>;
 
+function hidden(): Feedback {
+  return Object.fromEntries(ITEM_KEYS.map((key) => [key, { enabled: false }])) as Feedback;
+}
+
 function signed(value: number): string {
   return value === 0 ? "0" : `${value > 0 ? "+" : "−"}${Math.abs(value)}`;
+}
+
+function clock(milliseconds: number): string {
+  const seconds = Math.ceil(milliseconds / 1000);
+  return [Math.floor(seconds / 60), seconds % 60].map((part) => String(part).padStart(2, "0")).join(":");
 }
 
 function changeColor(value: number): string {
@@ -71,9 +92,13 @@ function changeColor(value: number): string {
  * "losses-2"...) and only the right one is enabled.
  */
 export function buildFeedback(display: Display, language: Language = "en"): Feedback {
-  const feedback = Object.fromEntries(
-    ITEM_KEYS.map((key) => [key, { enabled: false }]),
-  ) as Feedback;
+  if (display.kind === "alert") {
+    const { items, covers } = drawAlert(display.alert, display.elapsed, language);
+    const feedback = covers ? hidden() : buildFeedback(display.under, language);
+    for (const [key, item] of Object.entries(items)) feedback[key as AlertItem] = { enabled: true, ...item, opacity: 1 };
+    return feedback;
+  }
+  const feedback = hidden();
   const dimmed = display.kind === "snapshot" && (display.linkLost || display.snapshot.stale);
   const show = (key: ItemKey, value: string | null, color?: string): void => {
     if (value === null) return;
@@ -82,6 +107,19 @@ export function buildFeedback(display: Display, language: Language = "en"): Feed
 
   if (display.kind === "message") {
     show("message", MESSAGES[language][display.id]);
+    return feedback;
+  }
+
+  if (display.kind === "activity") {
+    const { activity, timeLeft, frame } = display;
+    const color = activity.color ?? TIER_COLORS[tierOf(display.rank)];
+    show("activity-icon", voiceIcon(frame, color));
+    show("activity-title", activity.title);
+    show("activity-badge", activeBadge(frame));
+    show("activity-label", activity.label, color);
+    show("activity-detail", activity.detail);
+    show("activity-time", clock(timeLeft));
+    show("activity-bar", activityBar(timeLeft / (activity.endsAt - activity.startedAt), color));
     return feedback;
   }
 

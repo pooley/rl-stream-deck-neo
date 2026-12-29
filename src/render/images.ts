@@ -18,7 +18,7 @@ export const TIER_COLORS: Record<Tier, string> = {
 
 const GRAPH = { width: 105, height: 30, top: 3, bottom: 26, fade: 28 };
 
-function svg(width: number, height: number, content: string): string {
+export function svg(width: number, height: number, content: string): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${content}</svg>`;
 }
 
@@ -82,6 +82,49 @@ export function fallbackEmblem(color: string): string {
     28,
     `<path d="M14 2l11 6v12l-11 6-11-6V8z" fill="${color}" fill-opacity="0.2" stroke="${color}" stroke-width="2"/>` +
       `<path d="M14 8l5 6-5 6-5-6z" fill="#ffffff"/>`,
+  );
+}
+
+/** Luminance of the activity background, from 0 (black) to 1 (white). */
+const BACKGROUND_LUMINANCE = 0.008;
+
+/** Opacity that makes any color equally dark over black: a yellow needs less than a blue. */
+export function backgroundOpacity(color: string): number {
+  const [red, green, blue] = [1, 3, 5].map((i) => (parseInt(color.slice(i, i + 2), 16) / 255) ** 2.2) as [number, number, number];
+  const luminance = 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+  return Math.min(0.25, (BACKGROUND_LUMINANCE / Math.max(luminance, 0.001)) ** (1 / 2.2));
+}
+
+/** Time left, from 1 down to 0: fills the whole background, dark enough to read the texts over it. */
+export function activityBar(left: number, color: string): string {
+  const width = 232 * left;
+  return svg(
+    232,
+    50,
+    `<rect width="${width.toFixed(1)}" height="50" fill="${color}" fill-opacity="${backgroundOpacity(color).toFixed(3)}"/>` +
+      `<rect x="${Math.max(0, width - 1).toFixed(1)}" width="1" height="50" fill="${color}" fill-opacity="0.6"/>`,
+  );
+}
+
+/** Five bars that move like a voice. Each one has its own rhythm, so they never move together. */
+export function voiceIcon(frame: number, color: string): string {
+  const bars = [6, 10, 16, 10, 6].map((full, i) => {
+    const height = full * (0.75 + 0.25 * Math.sin(frame * (1.3 + 0.35 * ((i * 2) % 5)) + i * 2));
+    return `<rect x="${1 + i * 4}" y="${(10 - height / 2).toFixed(1)}" width="2" height="${height.toFixed(1)}" fill="${color}"/>`;
+  });
+  return svg(20, 20, bars.join(""));
+}
+
+/** "ACTIVE" badge, drawn with paths because the text would be too small for the fonts of the app. */
+export function activeBadge(frame: number): string {
+  const letters = ["M0 5L2 0L4 5M.8 3.4H3.200", "M4 .8Q3.400 0 2.200 0Q0 0 0 2.500T2.200 5Q3.400 5 4 4.200", "M0 0H4M2 0V5", "M2 0V5", "M0 0L2 5L4 0", "M4 0H.4V5H4M.4 2.500H3.400"];
+  const paths = letters.map((path, i) => `<path transform="translate(${9 + i * 4} 3) scale(0.75)" d="${path}"/>`);
+  const dot = frame % 8 < 4 ? 1 : 0.4;
+  return svg(
+    36,
+    10,
+    `<rect width="36" height="10" rx="5" fill="#00ff11" fill-opacity="0.2"/><circle cx="5" cy="5" r="1.5" fill="#00ff11" fill-opacity="${dot}"/>` +
+      `<g fill="none" stroke="#00ff11" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">${paths.join("")}</g>`,
   );
 }
 

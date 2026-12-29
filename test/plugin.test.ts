@@ -160,3 +160,32 @@ test("keys on one address share its readings, and a progress bar runs until its 
   await state("a", 1);
   await state("b", 0);
 });
+
+test("the Infobar counts an activity down, then shows the MMR again by itself", { timeout: 20_000 }, async (t) => {
+  const provider = new WebSocketServer({ host: "127.0.0.1", port: 0 });
+  provider.on("connection", (client) => {
+    const activity = { label: "Robot voice", startedAt: new Date().toISOString(), endsAt: new Date(Date.now() + 2_500).toISOString() };
+    client.send(JSON.stringify({ ...JSON.parse(full), activity }));
+  });
+  await once(provider, "listening");
+  t.after(() => {
+    for (const client of provider.clients) client.terminate();
+    provider.close();
+  });
+  const { commands, waitFor, send } = await startPlugin(t);
+  send({
+    event: "willAppear",
+    action: "com.pooley.rl-stream-deck-neo.mmr",
+    context: "infobar",
+    device: "neo",
+    payload: { controller: "Neo", coordinates: { column: 0, row: 0 }, isInMultiAction: false, resources: {}, settings: {} },
+  });
+  send({ event: "didReceiveGlobalSettings", payload: { settings: { url: `ws://127.0.0.1:${portOf(provider)}` } } });
+  const drawn = await waitFor((c) => c.payload?.["activity-label"]?.value === "Robot voice");
+  // The app refuses plain SVG text, and then ignores the items that follow.
+  assert.match(drawn.payload?.["activity-icon"]?.value, /^data:image\/svg\+xml;base64,/);
+  assert.doesNotMatch(JSON.stringify(drawn.payload), /<svg/);
+  await waitFor((c) => c.payload?.["activity-time"]?.value === "00:01");
+  commands.length = 0;
+  await waitFor((c) => c.payload?.mmr?.value === "1131" && c.payload?.["activity-label"]?.enabled === false);
+});

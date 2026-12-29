@@ -6,7 +6,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { openEmblemFolder } from "../src/emblems/folder.ts";
 import type { RankId } from "../src/protocol/ranks.ts";
-import type { Snapshot } from "../src/protocol/snapshot.ts";
+import type { Alert, Snapshot } from "../src/protocol/snapshot.ts";
 import { buildFeedback, type Display, type ItemKey } from "../src/render/feedback.ts";
 
 interface LayoutItem {
@@ -17,6 +17,7 @@ interface LayoutItem {
   alignment?: string;
   color?: string;
   font?: { size: number; weight: number };
+  "text-overflow"?: string;
 }
 
 const root = new URL("../", import.meta.url);
@@ -38,6 +39,8 @@ function snapshot(
   return {
     updatedAt: null, stale: false, account, playlist, rank: { id, division }, mmr,
     session: { delta: mmr - history[0]!, lastDelta, wins, losses, history },
+    activity: null,
+    alerts: [],
     ...more,
   };
 }
@@ -47,6 +50,14 @@ function display(data: Snapshot, linkLost = false): Display {
   return {
     kind: "snapshot", snapshot: data, linkLost,
     emblem: emblem?.status === "found" ? emblem.dataUri : null,
+  };
+}
+
+/** An alert in place, over the first state. */
+function alert(data: Partial<Alert> & Pick<Alert, "type">, elapsed = 2_500): Display {
+  return {
+    kind: "alert", elapsed, under: display(snapshot("champion_1", 2, "ALT", "3s", gains, 9, 3)) as Exclude<Display, { kind: "alert" }>,
+    alert: { id: "1", user: "Viewer_34", recipient: null, amount: null, currency: null, seconds: 8, ...data },
   };
 }
 
@@ -60,6 +71,25 @@ const states: Record<string, Display> = {
   "Longer playlist name": display(snapshot("platinum_3", 4, "MAIN", "hoops", [820, 829, 838], 2, 0)),
   "Connection lost": display(snapshot("champion_1", 2, "ALT", "3s", gains, 9, 3), true),
   "Unknown MMR": display({ ...snapshot("unranked", null, "ALT", "1s", [0], 2, 1), mmr: null }),
+  "Activity": {
+    kind: "activity", timeLeft: 38_000, frame: 3, rank: "champion_1",
+    activity: { label: "VIEWER_34", title: "Points / Voice effect", detail: "STREAMER → Centurion de chrome", color: "#FD33CA", startedAt: 0, endsAt: 60_000 },
+  },
+  "Activity, long name": {
+    kind: "activity", timeLeft: 38_000, frame: 3, rank: "champion_1",
+    activity: { label: "A_VERY_LONG_VIEWER_NAME_1", title: "Points / Voice effect", detail: "STREAMER → Robot voice", color: "#4BE08A", startedAt: 0, endsAt: 60_000 },
+  },
+  "Alert, opening": alert({ type: "raid", amount: 42 }, 250),
+  "Alert, follow": alert({ type: "follow" }),
+  "Alert, raid": alert({ type: "raid", user: "StreamerRL_1", amount: 42 }),
+  "Alert, sub": alert({ type: "sub" }),
+  "Alert, resub": alert({ type: "sub", amount: 12 }),
+  "Alert, gifted sub": alert({ type: "gift", recipient: "SmallCar" }),
+  "Alert, gifted subs": alert({ type: "gift", amount: 5 }),
+  "Alert, tip": alert({ type: "tip", amount: 12.5, currency: "€" }),
+  "Alert, cheer": alert({ type: "cheer", amount: 500 }),
+  "Alert, longest name": alert({ type: "follow", user: "A_Very_Long_Viewer_Name_1" }),
+  "Alert, longest name and number": alert({ type: "raid", user: "A_Very_Long_Viewer_Name_1", amount: 1250 }),
   "Message": { kind: "message", id: "connecting" },
 };
 
@@ -78,7 +108,8 @@ function draw(state: Display): string {
       return `<img style="${box}" src="${source}" alt="">`;
     }
     const font = `color:${item.color ?? style.color};font-size:${style.font?.size}px;font-weight:${style.font?.weight}`;
-    return `<span style="${box};${font};justify-content:${style.alignment}">${escape(item.value)}</span>`;
+    const fade = style["text-overflow"] === "fade" ? "overflow:hidden;mask-image:linear-gradient(to right,#000 88%,transparent);" : "";
+    return `<span style="${fade}${box};${font};justify-content:${style.alignment}">${escape(item.value)}</span>`;
   });
   return `<div class="bar">${items.join("")}</div>`;
 }

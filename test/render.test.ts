@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { Ajv } from "ajv";
-import { parseSnapshot, type Snapshot } from "../src/protocol/snapshot.ts";
+import { parseSnapshot, type Alert, type Snapshot } from "../src/protocol/snapshot.ts";
 import { buildFeedback, ITEM_KEYS, type Feedback, type ItemKey } from "../src/render/feedback.ts";
-import { graph } from "../src/render/images.ts";
+import { activityBar, graph } from "../src/render/images.ts";
 
 const json = (path: string) => JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8"));
 const layout = json("../com.pooley.rl-stream-deck-neo.sdPlugin/layouts/infobar.json");
@@ -107,6 +107,68 @@ test("a message replaces everything else", () => {
   assert.equal(value(buildFeedback({ kind: "message", id: "connecting" }, "fr"), "message"), "Connexion…");
 });
 
+test("an activity replaces everything else", () => {
+  const { activity } = example("activity");
+  assert.ok(activity);
+  const feedback = buildFeedback({ kind: "activity", activity, timeLeft: 44_200, frame: 0, rank: "diamond_2" });
+  assert.deepEqual(visible(feedback), [
+    "activity-icon", "activity-title", "activity-badge", "activity-label", "activity-detail", "activity-time", "activity-bar",
+  ]);
+  assert.equal(value(feedback, "activity-label"), "VIEWER_34");
+  assert.equal(value(feedback, "activity-detail"), "STREAMER → Robot voice");
+  assert.equal(value(feedback, "activity-time"), "00:45");
+  assert.match(value(feedback, "activity-bar") ?? "", /width="170\.9" height="50" fill="#fd33ca"/);
+
+  const bare = { ...activity, title: null, detail: null, color: null, endsAt: activity.startedAt + 90_000 };
+  const plain = buildFeedback({ kind: "activity", activity: bare, timeLeft: 90_000, frame: 1, rank: "diamond_2" });
+  assert.equal(value(plain, "activity-title"), null);
+  assert.equal(value(plain, "activity-time"), "01:30");
+  assert.ok(plain["activity-label"].enabled && plain["activity-label"].color === "#1d7bff", "the color of the rank by default");
+});
+
+function renderAlert(data: Partial<Alert>, elapsed: number, language: "en" | "fr" = "fr"): Feedback {
+  const alert: Alert = { id: "1", type: "raid", user: "Viewer_34", recipient: null, amount: null, currency: null, seconds: 8, ...data };
+  return buildFeedback({ kind: "alert", alert, elapsed, under: { kind: "snapshot", snapshot: example("full"), emblem: null, linkLost: false } }, language);
+}
+
+test("an alert crosses the MMR, then replaces it, then brings it back", () => {
+  const before = visible(render(example("full")));
+  assert.deepEqual(visible(renderAlert({ amount: 42 }, 0)), [...before, "alert-back", "alert-front"]);
+  assert.deepEqual(visible(renderAlert({ amount: 42 }, 4_000)), ["alert-back", "alert-user-1", "alert-front", "alert-amount-1", "alert-unit"]);
+  assert.deepEqual(visible(renderAlert({ amount: 42 }, 7_900)), [...before, "alert-back", "alert-front"]);
+});
+
+test("the name of an alert is pure white and only a number needs the block", () => {
+  const feedback = renderAlert({ type: "follow" }, 4_000);
+  assert.deepEqual(visible(feedback), ["alert-back", "alert-user-1"]);
+  assert.deepEqual(feedback["alert-user-1"], { enabled: true, value: "Viewer_34", opacity: 1 });
+  const name = layout.items.find((item: { key: string }) => item.key === "alert-user-1");
+  assert.equal(name.color, "#ffffff");
+});
+
+test("writes the number of an alert in the language of the app", () => {
+  const tip = { type: "tip", amount: 12.5, currency: "€" } as const;
+  assert.equal(value(renderAlert(tip, 4_000), "alert-tip-2"), "12,50\u00a0€");
+  assert.equal(value(renderAlert(tip, 4_000, "en"), "alert-tip-2"), "€12.50");
+  assert.equal(value(renderAlert({ ...tip, amount: 5 }, 4_000), "alert-tip-1"), "5\u00a0€");
+  assert.equal(value(renderAlert({ type: "sub", amount: 12 }, 4_000), "alert-unit"), "mois");
+  assert.equal(value(renderAlert({ type: "cheer", amount: 1000 }, 4_000), "alert-amount-2"), "1\u00a0000");
+});
+
+test("a longer name takes a smaller size, a gifted sub names who received it", () => {
+  assert.ok(visible(renderAlert({ user: "A_Very_Long_Viewer_Name_1", amount: 5 }, 4_000)).includes("alert-user-3"));
+  const gift = renderAlert({ type: "gift", recipient: "Viewer_90" }, 4_000);
+  assert.deepEqual(visible(gift), ["alert-back", "alert-user-up-1", "alert-recipient"]);
+  assert.equal(value(gift, "alert-recipient"), "→ Viewer_90");
+});
+
 test("draws a flat line for a constant MMR", () => {
   assert.match(graph([1000, 1000], "#ffffff") ?? "", /M0\.0 14\.5L105\.0 14\.5/);
+});
+
+test("the activity background is equally dark for every color", () => {
+  const opacity = (color: string) => Number(/fill-opacity="([\d.]+)"/.exec(activityBar(1, color))?.[1]);
+  assert.ok(opacity("#ffffff") < opacity("#fd33ca") && opacity("#fd33ca") < opacity("#6293ff") + 0.05);
+  assert.equal(opacity("#ffffff"), 0.111);
+  assert.equal(opacity("#000000"), 0.25);
 });

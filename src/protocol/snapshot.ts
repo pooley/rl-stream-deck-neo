@@ -6,7 +6,11 @@ export const MAJOR_VERSION = 1;
 const MAX_MMR = 9999;
 const MAX_LABEL_LENGTH = 8;
 const MAX_HISTORY = 200;
+const MAX_ACTIVITY_LENGTH = 40;
+const MAX_ALERTS = 20;
+const MAX_ALERT_AMOUNT = 9_999_999;
 const VERSION = /^(\d+)\.\d+$/;
+const COLOR = /^#[0-9a-f]{6}$/i;
 const LABEL = /^\S(?:.*\S)?$/u;
 const UTC_DATE =
   /^\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?Z$/;
@@ -29,6 +33,39 @@ export interface Snapshot {
     /** Oldest to newest. */
     history: number[];
   };
+  /** Something temporary that takes the place of the MMR until it ends. Times in milliseconds since 1970. */
+  activity: Activity | null;
+  /** Recent stream alerts, oldest first. Each one is shown once, over everything else. */
+  alerts: Alert[];
+}
+
+export const ALERT_TYPES = ["follow", "sub", "gift", "tip", "cheer", "raid"] as const;
+export type AlertType = (typeof ALERT_TYPES)[number];
+
+export interface Alert {
+  /** Tells a new alert from one already shown. */
+  id: string;
+  type: AlertType;
+  user: string;
+  /** Who received a gifted sub. */
+  recipient: string | null;
+  /** Months, gifted subs, money, bits or viewers, depending on the type. */
+  amount: number | null;
+  /** Symbol, for a tip. */
+  currency: string | null;
+  seconds: number;
+}
+
+export interface Activity {
+  label: string;
+  /** Small line above the label. */
+  title: string | null;
+  /** Small line under the label. */
+  detail: string | null;
+  /** #RRGGBB */
+  color: string | null;
+  startedAt: number;
+  endsAt: number;
 }
 
 export type ErrorCode = "invalid-json" | "incompatible-version" | "invalid-field";
@@ -71,10 +108,15 @@ function optionalInteger(value: unknown, path: string, min: number, max: number)
   return value === undefined || value === null ? null : integer(value, path, min, max);
 }
 
-function label(value: unknown, path: string): string {
-  if (typeof value !== "string" || !LABEL.test(value) || [...value].length > MAX_LABEL_LENGTH) {
-    throw invalid(path, `1 to ${MAX_LABEL_LENGTH} characters, with no space at either end`);
+function label(value: unknown, path: string, max = MAX_LABEL_LENGTH): string {
+  if (typeof value !== "string" || !LABEL.test(value) || [...value].length > max) {
+    throw invalid(path, `1 to ${max} characters, with no space at either end`);
   }
+  return value;
+}
+
+function date(value: unknown, path: string): string {
+  if (typeof value !== "string" || !UTC_DATE.test(value)) throw invalid(path, "a UTC date such as 2026-01-31T18:30:00Z");
   return value;
 }
 
@@ -115,23 +157,67 @@ function readSession(value: unknown): Snapshot["session"] {
   };
 }
 
+function readActivity(value: unknown): Activity | null {
+  if (value === undefined || value === null) return null;
+  const activity = object(value, "activity");
+  const startedAt = Date.parse(date(activity.startedAt, "activity.startedAt"));
+  const endsAt = Date.parse(date(activity.endsAt, "activity.endsAt"));
+  if (!(endsAt > startedAt)) throw invalid("activity.endsAt", "after activity.startedAt");
+  const { color } = activity;
+  if (color != null && (typeof color !== "string" || !COLOR.test(color))) throw invalid("activity.color", "a color such as #a46af2");
+  const line = (key: "title" | "detail"): string | null =>
+    activity[key] == null ? null : label(activity[key], `activity.${key}`, MAX_ACTIVITY_LENGTH);
+  return {
+    label: label(activity.label, "activity.label", MAX_ACTIVITY_LENGTH),
+    title: line("title"),
+    detail: line("detail"),
+    color: (color as string | null | undefined) ?? null,
+    startedAt,
+    endsAt,
+  };
+}
+
+function readAlerts(value: unknown): Alert[] {
+  if (value === undefined || value === null) return [];
+  if (!Array.isArray(value) || value.length > MAX_ALERTS) throw invalid("alerts", `a list of at most ${MAX_ALERTS} alerts`);
+  return value.flatMap((item, i): Alert[] => {
+    const path = `alerts[${i}]`;
+    const alert = object(item, path);
+    const { type, amount } = alert;
+    if (typeof type !== "string") throw invalid(`${path}.type`, "a string");
+    // A type added by a newer version: ignored, like an unknown field.
+    if (!ALERT_TYPES.includes(type as AlertType)) return [];
+    if (amount != null && !(typeof amount === "number" && amount >= 0 && amount <= MAX_ALERT_AMOUNT)) {
+      throw invalid(`${path}.amount`, `a number from 0 to ${MAX_ALERT_AMOUNT}`);
+    }
+    return [{
+      id: label(alert.id, `${path}.id`, 64),
+      type: type as AlertType,
+      user: label(alert.user, `${path}.user`, MAX_ACTIVITY_LENGTH),
+      recipient: alert.recipient == null ? null : label(alert.recipient, `${path}.recipient`, MAX_ACTIVITY_LENGTH),
+      amount: (amount as number | null | undefined) ?? null,
+      currency: alert.currency == null ? null : label(alert.currency, `${path}.currency`, 3),
+      seconds: integer(alert.seconds, `${path}.seconds`, 3, 60),
+    }];
+  });
+}
+
 function readSnapshot(value: unknown): Snapshot {
   const message = object(value, "");
   checkHeader(message);
   const { updatedAt, stale } = message;
-  if (updatedAt != null && (typeof updatedAt !== "string" || !UTC_DATE.test(updatedAt))) {
-    throw invalid("updatedAt", "a UTC date such as 2026-01-31T18:30:00Z");
-  }
   if (stale !== undefined && typeof stale !== "boolean") throw invalid("stale", "a boolean");
   if (message.mmr === undefined) throw invalid("mmr", "present, null when unknown");
   return {
-    updatedAt: (updatedAt as string | null | undefined) ?? null,
+    updatedAt: updatedAt == null ? null : date(updatedAt, "updatedAt"),
     stale: stale ?? false,
     account: label(message.account, "account"),
     playlist: label(message.playlist, "playlist"),
     rank: readRank(message.rank),
     mmr: optionalInteger(message.mmr, "mmr", 0, MAX_MMR),
     session: readSession(message.session),
+    activity: readActivity(message.activity),
+    alerts: readAlerts(message.alerts),
   };
 }
 

@@ -1,8 +1,11 @@
 import type { Emblem } from "../emblems/folder.ts";
 import type { RankId } from "../protocol/ranks.ts";
-import { parseSnapshot, type ParseResult, type Snapshot } from "../protocol/snapshot.ts";
+import { parseSnapshot, type Alert, type ParseResult, type Snapshot } from "../protocol/snapshot.ts";
 import type { Display } from "../render/feedback.ts";
 import type { Source } from "../sources/source.ts";
+
+/** Between two drawings of an activity, in milliseconds. */
+export const ACTIVITY_FRAME = 250;
 
 export type Link = "none" | "connecting" | "connected" | "lost";
 
@@ -16,6 +19,10 @@ export class Monitor {
   /** The last valid message came through the current connection. */
   #live = false;
   #link: Link = "none";
+  /** Ids of the alerts in the last message: already shown or waiting. */
+  #knownAlerts = new Set<string>();
+  #waiting: Alert[] = [];
+  #alert: { alert: Alert; startedAt: number } | null = null;
 
   constructor(onChange: () => void) {
     this.#onChange = onChange;
@@ -42,6 +49,9 @@ export class Monitor {
     this.#source = source;
     this.#snapshot = null;
     this.#lastResult = null;
+    this.#knownAlerts.clear();
+    this.#waiting = [];
+    this.#alert = null;
     this.#live = false;
     this.#link = source ? "connecting" : "none";
     source?.start({
@@ -64,10 +74,38 @@ export class Monitor {
     if (!this.#snapshot) {
       return { kind: "message", id: result ? "invalid-data" : "connecting" };
     }
-    const emblem = this.#snapshot.rank && this.#emblems?.[this.#snapshot.rank.id];
+    const now = Date.now();
+    const under = this.#withoutAlert(this.#snapshot, now);
+    const current = this.#currentAlert(now);
+    return current ? { kind: "alert", alert: current.alert, elapsed: now - current.startedAt, under } : under;
+  }
+
+  /** Alert on screen. When it ends, the next one starts: raids first, then in order of arrival. */
+  #currentAlert(now: number): { alert: Alert; startedAt: number } | null {
+    if (this.#alert && now < this.#alert.startedAt + this.#alert.alert.seconds * 1000) return this.#alert;
+    const raid = this.#waiting.findIndex(({ type }) => type === "raid");
+    const [next] = this.#waiting.splice(Math.max(raid, 0), 1);
+    this.#alert = next ? { alert: next, startedAt: now } : null;
+    return this.#alert;
+  }
+
+  /** The activity while it lasts, otherwise the MMR. */
+  #withoutAlert(snapshot: Snapshot, now: number): Exclude<Display, { kind: "alert" }> {
+    const { activity } = snapshot;
+    if (activity && activity.endsAt > now) {
+      return {
+        kind: "activity",
+        activity,
+        // Limited to the full duration, for a provider whose clock is a little ahead.
+        timeLeft: Math.min(activity.endsAt - now, activity.endsAt - activity.startedAt),
+        frame: Math.floor(now / ACTIVITY_FRAME),
+        rank: snapshot.rank?.id ?? "unranked",
+      };
+    }
+    const emblem = snapshot.rank && this.#emblems?.[snapshot.rank.id];
     return {
       kind: "snapshot",
-      snapshot: this.#snapshot,
+      snapshot,
       emblem: emblem?.status === "found" ? emblem.dataUri : null,
       linkLost: !this.#live,
     };
@@ -79,6 +117,9 @@ export class Monitor {
     if (this.#lastResult.ok) {
       this.#snapshot = this.#lastResult.snapshot;
       this.#live = true;
+      const { alerts } = this.#snapshot;
+      this.#waiting.push(...alerts.filter(({ id }) => !this.#knownAlerts.has(id)));
+      this.#knownAlerts = new Set(alerts.map(({ id }) => id));
     }
     this.#onChange();
   }

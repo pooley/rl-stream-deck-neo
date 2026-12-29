@@ -33,6 +33,12 @@ const REJECTED_FIELD: Record<string, string> = {
   "history-with-gap": "session.history[1]",
   "history-too-long": "session.history",
   "not-an-object": "",
+  "activity-without-end": "activity.endsAt",
+  "activity-color-name": "activity.color",
+  "activity-label-too-long": "activity.label",
+  "alert-without-user": "alerts[0].user",
+  "alert-amount-as-text": "alerts[0].amount",
+  "alert-too-short": "alerts[0].seconds",
 };
 
 for (const name of names("valid")) {
@@ -77,9 +83,27 @@ test("fills missing optional fields and drops unknown ones", () => {
     rank: null,
     mmr: 1131,
     session: { delta: null, lastDelta: null, wins: null, losses: null, history: [] },
+    activity: null,
+    alerts: [],
   });
   const newer = parseSnapshot(read("examples/valid/newer-minor-version.json"));
   assert.ok(newer.ok && !("futureField" in newer.snapshot));
+});
+
+test("reads the alerts and ignores the types it does not know", () => {
+  const result = parseSnapshot(read("examples/valid/alerts.json"));
+  assert.ok(result.ok);
+  assert.deepEqual(result.snapshot.alerts.map(({ type }) => type), ["follow", "tip", "gift", "raid"]);
+  assert.deepEqual(result.snapshot.alerts[1], {
+    id: "1769884196000-2", type: "tip", user: "Viewer_56", recipient: null, amount: 12.5, currency: "€", seconds: 8,
+  });
+});
+
+test("refuses an activity that ends before it starts", () => {
+  const message = JSON.parse(read("examples/valid/activity.json"));
+  message.activity.endsAt = message.activity.startedAt;
+  const result = parseSnapshot(JSON.stringify(message));
+  assert.ok(!result.ok && result.path === "activity.endsAt");
 });
 
 test("ignores the division of ranks that have none", () => {
