@@ -7,7 +7,17 @@ The **SFX** action plays a sound at random from a folder: one key, one reaction,
 - The key is lit as long as the sound lasts.
 - The folder is read at each press: add or remove sounds whenever you want. WAV, MP3, OGG, FLAC, M4A, AAC and Opus files are accepted, subfolders are ignored.
 
-The plugin ships no sound.
+The plugin ships no sound. This key is optional, and the only part of the plugin that needs OBS.
+
+## Compared with the Soundboard of the app
+
+The Stream Deck app comes with a Soundboard. It plays the file you picked for the key, can fade or loop it, and does not need OBS. If that is what you want, use it. SFX is made for reactions on stream:
+
+- **One key, a whole folder.** Each press draws a sound, never the same twice in a row. To add one, drop a file in the folder: nothing to change in the app.
+- **The sound belongs to OBS.** It has the filters, the volume and the audio tracks of its source. You can for example keep it out of the track of your VOD, if your streaming service has one.
+- **One sound at a time.** A new press replaces the one in progress.
+
+SFX has no fade, no loop and no volume of its own: OBS sets the volume, the same for all the keys.
 
 ## Why OBS plays the sounds
 
@@ -20,13 +30,27 @@ A sound played by Windows or macOS only reaches your stream if OBS captures the 
 3. In **Edit > Advanced Audio Properties**, set the audio monitoring of `SFX` to **Monitor and Output** to hear it in your headphones too.
 4. Add the same source to every scene where the keys must work.
 
-Then set the password once, in the panel of any SFX key. The folder is set for each key.
+Then set the password once, in the panel of any SFX key. The folder is set for each key. **Test the connection** checks OBS, the source, the current scene and the folder, without playing anything.
 
 OBS and the Stream Deck app must run on the same computer, since OBS opens the files itself.
 
-## When a key shows a warning sign
+## When a sound cannot be played
 
-Open its panel and press it again: the reason is displayed. The most common one is a source missing from the current scene.
+The key shows the reason in red for 4 seconds, with an outline that shrinks. The panel, when open, says a little more. Press the key again to try again at once.
+
+![Four error keys, with their outline that empties](images/errors.png)
+
+| On the key | What to do |
+|---|---|
+| OBS CLOSED | Open OBS, and enable its WebSocket server |
+| PASSWORD | Copy the password again, from **Tools > WebSocket Server Settings** |
+| OBS ADDRESS | It must start with `ws://` or `wss://`. Leave it empty for OBS on the same computer, with its default port |
+| NO SOURCE | No source has the name set in the panel, `SFX` by default |
+| NOT IN SCENE | Add the source to the current scene. This is the most common one |
+| NOT A MEDIA | The source with this name is of another type |
+| NO FOLDER, BAD FOLDER, NO SOUND | Choose the folder of the key again, or put a sound in it |
+
+An icon chosen in the Stream Deck app hides the reason: choose the images in the panel instead, or open the panel and press the key again.
 
 ## Same level for all the sounds
 

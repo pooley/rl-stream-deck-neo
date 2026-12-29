@@ -1,5 +1,7 @@
 # Microphone
 
+*Optional: the Infobar does not need it. It needs a local server of yours.*
+
 The **Microphone** action mutes your microphone and always shows its real state. It works on every Stream Deck with keys, Stream Deck Mobile included.
 
 The plugin does not touch the audio devices. It talks to a server that you run, which controls the microphone the way you want: Windows, macOS, a mixer or an application.
@@ -22,7 +24,7 @@ A single address, set in the panel of the key:
 | `POST`, at each press | Switch the microphone, read it again, then answer with the state in the same format |
 
 - Answer with the state read from the device, not with the one you asked for.
-- When the microphone did not change, answer with an HTTP error such as 503. The key shows a warning sign, and the state when the answer contains it.
+- When the microphone did not change, answer with an HTTP error such as 503. The key shows REFUSED or [your own reason](button.md#say-why) for 4 seconds, then the state when the answer contains it.
 - Other fields are ignored.
 - `GET` must be cheap, since it is called every second for each visible key.
 

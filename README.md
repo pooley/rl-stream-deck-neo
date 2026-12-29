@@ -13,8 +13,8 @@
 </p>
 
 <p align="center">
-  Rang, division, MMR et courbe de la session, d'un coup d'œil pendant que vous jouez. Et des touches pour piloter vos
-  propres programmes, votre micro et vos sons.
+  Rang, division, MMR et courbe de la session, d'un coup d'œil pendant que vous jouez.
+  <br>Et, si vous en avez envie, des touches en plus : soundboard, micro et requêtes.
 </p>
 
 <p align="center">
@@ -31,56 +31,75 @@
   <a href="../../releases/latest"><strong>Télécharger</strong></a> •
   <a href="#installer">Installer</a> •
   <a href="#linfobar">L'Infobar</a> •
-  <a href="#les-touches">Les touches</a> •
+  <a href="#touches-facultatives">Touches facultatives</a> •
   <a href="#brancher-vos-données">Brancher vos données</a> •
   <a href="../../issues/new">Signaler un bug</a>
 </p>
 
 <p align="center">
-  <img src="docs/images/infobar-preview.png" width="720" alt="Aperçu de l'Infobar dans trois sessions, agrandi quatre fois">
+  <img src="docs/images/infobar-pages.png" width="720" alt="Les deux pages de l'Infobar, le MMR puis la session, agrandies quatre fois">
 </p>
 
 - **Tout le classement en un regard** : rang, division, MMR, dernier match, victoires, défaites et courbe de la session.
+- **Deux affichages** : étalé sur deux pages, ou condensé sur une seule.
 - **Des alertes de stream** et des effets minutés, qui prennent la place du MMR le temps qu'il faut.
-- **Trois types de touches** : une requête vers votre programme, la coupure du micro, un son au hasard.
-- **Vos images partout** : emblèmes de rang, touches et intro de démarrage.
+- **Vos images** : emblèmes de rang et intro de démarrage.
+- **En option, trois types de touches** : un soundboard qui tire ses sons au hasard, la coupure du micro et une requête vers
+  votre programme. L'Infobar n'en a pas besoin.
 
-*Aperçus dessinés avec des données inventées et l'emblème de secours. La police de l'appareil est un peu différente.*
+*Aperçus dessinés avec des données inventées et l'emblème de secours. Sur l'appareil, la police des alertes et de l'affichage
+condensé est un peu différente.*
 
 > [!IMPORTANT]
 > Le plugin affiche votre MMR, il ne va pas le chercher. Il lui faut un fournisseur : un programme à vous qui envoie les
-> données, dans n'importe quel langage. Une démo est incluse pour essayer tout de suite.
+> données, dans n'importe quel langage. Pour essayer sans rien d'autre, un bouton des réglages lance une démo.
 
 ## Ce qu'il faut
 
-- Un Stream Deck Neo pour l'Infobar. Les touches marchent aussi sur les autres modèles et sur Stream Deck Mobile.
+- Un Stream Deck Neo, pour l'Infobar.
+- Un fournisseur de MMR, ou la démo pour commencer.
 - L'application Stream Deck 7.6 ou plus récente.
 - Windows 10 ou plus récent. Le plugin est utilisé sur un vrai Neo avec Stream Deck 8.0 sous Windows ; il est prévu pour
   macOS 13, mais n'y a pas encore été essayé.
+
+OBS et un serveur local ne servent qu'à certaines [touches facultatives](#touches-facultatives), qui marchent aussi sur les
+autres modèles et sur Stream Deck Mobile.
 
 ## Installer
 
 1. Téléchargez `com.pooley.rl-stream-deck-neo.streamDeckPlugin` sur la page [Releases](../../releases/latest).
 2. Ouvrez-le : l'application Stream Deck installe le plugin.
-3. Glissez l'action **MMR** sur l'Infobar, puis entrez l'adresse de votre fournisseur dans ses réglages.
+3. Glissez l'action **MMR** sur l'Infobar.
+4. Dans ses réglages, cliquez sur **Voir la démo**, ou entrez l'adresse de votre fournisseur puis cliquez sur
+   **Tester la connexion** : le résultat dit ce qui ne va pas.
 
 Le panneau est en français ou en anglais, selon la langue de l'application. Tous les réglages :
 **[docs/configuration.md](docs/configuration.md)**. Les guides détaillés sont en anglais.
 
 ### Essayer sans fournisseur
 
-Avec Node.js 24 ou plus récent, dans le dossier du dépôt :
-
-```sh
-npm install
-npm run example
-```
-
-Entrez ensuite `ws://127.0.0.1:8765` comme adresse. La démo simule une session, avec quelques alertes et un effet de voix.
+**Voir la démo**, dans les réglages, anime l'Infobar avec un MMR inventé, quelques alertes et un effet de voix. La démo
+s'arrête avec l'application : un faux MMR ne reviendra pas tout seul pendant un stream.
 
 ## L'Infobar
 
-Le MMR reste affiché en permanence. Votre fournisseur peut aussi annoncer des alertes de stream (follow, sub, sub offert,
+Deux affichages au choix, dans les réglages de l'action MMR.
+
+**Étalé**, celui de départ : le MMR occupe tout l'écran. Après chaque match, la page de la session le remplace dix secondes :
+la courbe et son MMR de départ, le gain et le bilan, avec la série en
+cours entre parenthèses.
+
+<p align="center">
+  <img src="docs/images/infobar.gif" width="720" alt="Le passage du MMR à la page de la session, puis le retour">
+</p>
+
+**Condensé** : tout tient sur une page, en plus petit.
+
+<p align="center">
+  <img src="docs/images/infobar-condensed.png" width="720" alt="L'affichage condensé dans trois sessions">
+</p>
+
+Votre fournisseur peut aussi annoncer des alertes de stream (follow, sub, sub offert,
 don, bits, raid) et une activité minutée, comme un effet de voix. Elles s'affichent à la place du MMR, qui revient tout seul.
 
 <p align="center">
@@ -95,17 +114,34 @@ par rang ; sans lui, un emblème simple est dessiné. Noms des fichiers : **[d
 **Intro.** Au démarrage du fournisseur, les touches peuvent apparaître rangée par rangée, puis votre image s'affiche sur
 l'Infobar. Désactivée par défaut : **[docs/intro.md](docs/intro.md)**.
 
-## Les touches
+## Touches facultatives
+
+L'Infobar est la raison d'être du plugin. Ces touches sont des ajouts, indépendants les uns des autres : sans elles, il n'y a
+rien à régler.
 
 ![Les touches telles que le plugin les dessine](docs/images/keys.png)
 
-| Touche | Ce qu'elle fait |
-|---|---|
-| [Request Button](docs/button.md) | envoie une requête HTTP à votre programme ; peut montrer s'il est allumé et le temps restant |
-| [Microphone](docs/microphone.md) | coupe votre micro par votre propre serveur, et montre toujours son état réel |
-| [SFX](docs/sfx.md) | joue un son au hasard d'un dossier avec OBS, dans le stream et dans votre casque |
+| Touche | Ce qu'elle fait | Ce qu'il lui faut |
+|---|---|---|
+| [SFX](docs/sfx.md) | un soundboard : une touche joue un son au hasard d'un dossier, dans le stream et dans votre casque | OBS |
+| [Microphone](docs/microphone.md) | coupe votre micro et montre toujours son état réel | un serveur local à vous |
+| [Request Button](docs/button.md) | envoie une requête HTTP ; peut montrer si c'est allumé et le temps restant | un programme avec une adresse HTTP |
 
-Chaque image peut être remplacée par la vôtre. Le plugin ne contient aucun son.
+**Pourquoi SFX, alors que l'application a déjà un Soundboard ?** Celui de l'application joue le fichier choisi pour la touche,
+avec ses fondus et sa boucle, sans OBS. SFX répond à un autre besoin : une touche, c'est un dossier entier. Chaque appui en
+tire un son, jamais deux fois de suite le même, et pour en ajouter un, il suffit de déposer un fichier. Le son passe par une
+source d'OBS, avec ses filtres, son volume et ses pistes audio.
+
+Quand une action échoue, la touche affiche pourquoi pendant quatre secondes : OBS fermé, serveur éteint, dossier vide… Le
+contour montre le temps qui reste.
+
+![Quatre touches d'erreur, avec leur contour qui se vide](docs/images/errors.png)
+
+**Pour partir d'une base :** un [profil d'exemple](docs/profile.md) pour le Neo, avec une page de stream et une page de sons, se
+télécharge à côté du plugin. Ses icônes, éteintes et allumées, sont fournies.
+
+Chaque image peut être remplacée par la vôtre, en SVG, PNG ou JPEG dans les réglages du plugin. Pour un GIF ou un WebP animé,
+choisissez-le dans l'application Stream Deck, sur l'icône de la touche. Le plugin ne contient aucun son.
 
 ## Brancher vos données
 
@@ -152,7 +188,9 @@ L'architecture, le contenu des dossiers et le travail dans l'application sont d�
 
 ## Licence
 
-[MIT](LICENSE). L'icône du micro est adaptée de [Tabler Icons](https://tabler.io/icons) (MIT), et les noms sur cette touche
-sont dessinés avec Montserrat (SIL Open Font License).
+[MIT](LICENSE). L'icône du micro et les dessins d'erreur sont adaptés de [Tabler Icons](https://tabler.io/icons) (MIT), et les textes de ces touches
+sont dessinés avec Montserrat. Ceux de l'affichage étalé et les nombres des alertes le sont avec
+[Oxanium](com.pooley.rl-stream-deck-neo.sdPlugin/THIRD-PARTY-NOTICES.txt). Ces deux polices sont sous SIL Open Font License. Les icônes fournies ont leurs propres
+[mentions](com.pooley.rl-stream-deck-neo.sdPlugin/icons/THIRD-PARTY-NOTICES.txt).
 
 Projet indépendant, sans lien avec Psyonix, Epic Games ou Elgato.

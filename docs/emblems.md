@@ -23,7 +23,7 @@ Upper and lower case are the same, and `_`, `-` and spaces are interchangeable: 
 ## Files
 
 - PNG, SVG or JPEG, 10 MB at most. When a rank has several formats, they are preferred in that order.
-- Emblems are displayed in a 28 × 28 px area. Square images with a transparent background look best.
+- The emblem is a backdrop: drawn 134 × 134 px, cropped to the 50 px of the Infobar, darker under the name of the rank. Use square images with a transparent background, at least 134 px wide, SVG included.
 - Subfolders are not searched.
 
 A missing or unusable file does not block anything: the plugin draws a simple emblem in the color of the rank instead.

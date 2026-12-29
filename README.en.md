@@ -13,8 +13,8 @@
 </p>
 
 <p align="center">
-  Rank, division, MMR and the graph of your session, at a glance while you play. And keys to control your own programs,
-  your microphone and your sounds.
+  Rank, division, MMR and the graph of your session, at a glance while you play.
+  <br>And, if you feel like it, extra keys: soundboard, microphone and requests.
 </p>
 
 <p align="center">
@@ -31,56 +31,75 @@
   <a href="../../releases/latest"><strong>Download</strong></a> •
   <a href="#install">Install</a> •
   <a href="#the-infobar">The Infobar</a> •
-  <a href="#the-keys">The keys</a> •
+  <a href="#optional-keys">Optional keys</a> •
   <a href="#connect-your-data">Connect your data</a> •
   <a href="../../issues/new">Report a bug</a>
 </p>
 
 <p align="center">
-  <img src="docs/images/infobar-preview.png" width="720" alt="Preview of the Infobar in three sessions, enlarged four times">
+  <img src="docs/images/infobar-pages.png" width="720" alt="The two pages of the Infobar, the MMR then the session, enlarged four times">
 </p>
 
 - **Your whole ranking at a glance**: rank, division, MMR, last match, wins, losses and the graph of the session.
+- **Two displays**: spread out on two pages, or condensed on one.
 - **Stream alerts** and timed effects, which take the place of the MMR for as long as they last.
-- **Three kinds of keys**: a request to your program, a microphone mute, a random sound.
-- **Your images everywhere**: rank emblems, keys and startup intro.
+- **Your images**: rank emblems and startup intro.
+- **Three optional kinds of keys**: a soundboard that draws its sounds at random, a microphone mute and a request to your
+  program. The Infobar does not need them.
 
-*Previews drawn with made-up data and the fallback emblem. The font on the device is slightly different.*
+*Previews drawn with made-up data and the fallback emblem. On the device, the font of the alerts and of the
+condensed display is slightly different.*
 
 > [!IMPORTANT]
 > The plugin displays your MMR, it does not fetch it. It needs a provider: a program of yours that sends the data, in any
-> language. A demo is included, to try it right away.
+> language. To try it with nothing else, a button in the settings starts a demo.
 
 ## Requirements
 
-- A Stream Deck Neo for the Infobar. The keys also work on the other models and on Stream Deck Mobile.
+- A Stream Deck Neo, for the Infobar.
+- An MMR provider, or the demo to begin with.
 - The Stream Deck app, 7.6 or later.
 - Windows 10 or later. The plugin is used on a real Neo with Stream Deck 8.0 on Windows; it is meant for macOS 13 too, but
   has not been tried there yet.
+
+OBS and a local server are only for some of the [optional keys](#optional-keys), which also work on the other models and on
+Stream Deck Mobile.
 
 ## Install
 
 1. Download `com.pooley.rl-stream-deck-neo.streamDeckPlugin` from the [Releases](../../releases/latest) page.
 2. Open it: the Stream Deck app installs the plugin.
-3. Drag the **MMR** action to the Infobar, then enter the address of your provider in its settings.
+3. Drag the **MMR** action to the Infobar.
+4. In its settings, click **See the demo**, or enter the address of your provider and click **Test the connection**: the
+   result says what is wrong.
 
 The panel is in English or French, following the language of the app. All the settings:
 **[docs/configuration.md](docs/configuration.md)**.
 
 ### Try it without a provider
 
-With Node.js 24 or later, in the folder of the repository:
-
-```sh
-npm install
-npm run example
-```
-
-Then enter `ws://127.0.0.1:8765` as the address. The demo simulates a session, with a few alerts and a voice effect.
+**See the demo**, in the settings, brings the Infobar to life with an invented MMR, a few alerts and a voice effect. The demo
+stops with the app: a fake MMR will not come back by itself during a stream.
 
 ## The Infobar
 
-The MMR is always on screen. Your provider can also announce stream alerts (follow, sub, gifted sub, tip, bits, raid) and a
+Two displays to choose from, in the settings of the MMR action.
+
+**Spread out**, the default: the MMR has the whole screen. After each match, the page of the session takes its place for ten
+seconds: the graph and its starting MMR, the gain and the record, with the
+current streak in brackets.
+
+<p align="center">
+  <img src="docs/images/infobar.gif" width="720" alt="From the MMR to the page of the session, and back">
+</p>
+
+**Condensed**: everything on one page, smaller.
+
+<p align="center">
+  <img src="docs/images/infobar-condensed.png" width="720" alt="The condensed display in three sessions">
+</p>
+
+Your provider can also announce stream alerts (follow, sub, gifted sub, tip, bits, raid) and a
 timed activity, such as a voice effect. They take the place of the MMR, which comes back by itself.
 
 <p align="center">
@@ -95,17 +114,34 @@ without it, a simple emblem is drawn. File names: **[docs/emblems.md](docs/emble
 **Intro.** When the provider starts, the keys can appear row by row, then your image shows in the Infobar. Off by default:
 **[docs/intro.md](docs/intro.md)**.
 
-## The keys
+## Optional keys
+
+The Infobar is what the plugin is for. These keys are extras, independent from one another: without them, there is nothing to
+set up.
 
 ![The keys as drawn by the plugin](docs/images/keys.png)
 
-| Key | What it does |
-|---|---|
-| [Request Button](docs/button.md) | sends an HTTP request to your program; can show whether it is on and the time left |
-| [Microphone](docs/microphone.md) | mutes your microphone through your own server, and always shows its real state |
-| [SFX](docs/sfx.md) | plays a random sound of a folder with OBS, on your stream and in your headphones |
+| Key | What it does | What it needs |
+|---|---|---|
+| [SFX](docs/sfx.md) | a soundboard: one key plays a random sound of a folder, on your stream and in your headphones | OBS |
+| [Microphone](docs/microphone.md) | mutes your microphone and always shows its real state | a local server of yours |
+| [Request Button](docs/button.md) | sends an HTTP request; can show whether it is on and the time left | a program with an HTTP address |
 
-Every image can be replaced with your own. The plugin ships no sound.
+**Why SFX, when the app already has a Soundboard?** The one in the app plays the file chosen for the key, with its fades and
+its loop, without OBS. SFX answers another need: one key is a whole folder. Each press draws a sound, never the same twice in
+a row, and adding one is only a matter of dropping a file. The sound goes through a source of OBS, with its filters, its
+volume and its audio tracks.
+
+When an action fails, the key shows why for four seconds: OBS closed, server off, empty folder… The outline shows the time
+left.
+
+![Four error keys, with their outline that empties](docs/images/errors.png)
+
+**A starting point:** an [example profile](docs/profile.md) for the Neo, with a stream page and a page of sounds, can be
+downloaded next to the plugin. Its icons, off and on, are included.
+
+Every image can be replaced with your own, as SVG, PNG or JPEG in the settings of the plugin. For an animated GIF or WebP,
+choose it in the Stream Deck app, on the icon of the key. The plugin ships no sound.
 
 ## Connect your data
 
@@ -152,7 +188,9 @@ The architecture, the content of the folders and the work in the app are describ
 
 ## License
 
-[MIT](LICENSE). The microphone icon is adapted from [Tabler Icons](https://tabler.io/icons) (MIT), and the names on that key
-are drawn with Montserrat (SIL Open Font License).
+[MIT](LICENSE). The microphone icon and the error drawings are adapted from [Tabler Icons](https://tabler.io/icons) (MIT), and the texts of these
+keys are drawn with Montserrat. Those of the spread out display and the numbers of the alerts are drawn with
+[Oxanium](com.pooley.rl-stream-deck-neo.sdPlugin/THIRD-PARTY-NOTICES.txt). Both fonts are under the SIL Open Font License. The icons included have their own
+[notices](com.pooley.rl-stream-deck-neo.sdPlugin/icons/THIRD-PARTY-NOTICES.txt).
 
 Independent project, not affiliated with Psyonix, Epic Games or Elgato.

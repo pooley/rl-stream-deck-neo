@@ -13,7 +13,7 @@ To work in the Stream Deck app, build the plugin, run `npx streamdeck dev` and `
 | `src/render/` | From a snapshot to the values of the Infobar layout |
 | `src/emblems/` | Reading of the emblem folder |
 | `com.pooley.rl-stream-deck-neo.sdPlugin/` | What gets installed |
-| `src/sources/` | Connections to a provider |
+| `src/sources/` | Connections to a provider, their test and the demo |
 | `src/keys/` | Images chosen for the keys |
 | `src/button/` | Requests sent by the button |
 | `src/microphone/` | Requests, drawing and transitions of the microphone key |
@@ -22,6 +22,6 @@ To work in the Stream Deck app, build the plugin, run `npx streamdeck dev` and `
 | `src/actions/` | The only code tied to the Stream Deck SDK, with `src/plugin.ts` |
 | `src/intro/` | Fade of the keys and images of the intro |
 | `examples/` | Demo provider, and a switch for the Request Button |
-| `tools/` | Preview, images and leveling of the sounds |
+| `tools/` | Preview, example profile, images and leveling of the sounds |
 | `test/` | Tests |
 | `docs/` | Documentation |

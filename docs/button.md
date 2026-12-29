@@ -1,5 +1,7 @@
 # Request button
 
+*Optional: the Infobar does not need it. It needs a program of yours with an HTTP address.*
+
 The **Request Button** action sends an HTTP request to your own system when you press the key: a stream bot, a home server, any program with an HTTP address. It works on every Stream Deck with keys, Stream Deck Mobile included.
 
 | Setting | Value |
@@ -12,7 +14,7 @@ The **Request Button** action sends an HTTP request to your own system when you 
 | Images when on and off | Optional. See [Look](#look) |
 | Progress field | Optional. Path of the progress in the same answer, such as `timer` |
 
-The key shows a check mark when the request succeeds and a warning sign when it fails. A failure is no answer within 10 seconds, an HTTP error, or an answer that contains `"ok": false`. Keep the panel open while you press the key to read the reason.
+The key shows a check mark when the request succeeds. When it fails, it shows the reason in red for 4 seconds, with an outline that shrinks, then its real state again. A failure is no answer within 30 seconds, an HTTP error, or an answer that contains `"ok": false`. Keep the panel open while you press the key to read the reason.
 
 `true`, `1` and `"on"` mean on. Anything else means off, and so does a server that does not answer. Without a state address, the key always keeps its first look.
 
@@ -46,7 +48,24 @@ The label is the title of the key, in the Stream Deck app. It can differ between
 There are two ways to change the images, separately for off and on:
 
 - In the panel, with the path of an SVG, PNG or JPEG file, 1 MB at most. An SVG needs a `viewBox`. The file is read when the key appears, and stays where it is: an exported profile only holds its path. If it cannot be read, the key uses its usual look. For the off state, the path of a folder plays its images in a loop, 10 per second and 100 at most, sorted by the numbers in their names.
-- In the Stream Deck app, by choosing an icon for the key. It is stored in the profile, can be an animated GIF, and hides the image of the panel. Such a key does not take part in the [intro](intro.md).
+- In the Stream Deck app, by choosing an icon for the key. It is stored in the profile and hides the image of the panel. Such a key does not take part in the [intro](intro.md).
+
+Animated GIF and WebP files only work this second way: choose them in the Stream Deck app, not in the panel of the plugin.
+
+## Say why
+
+When your server refuses, its answer can tell the key what to show:
+
+```json
+{ "ok": false, "icon": "not-live", "message": "NOT LIVE" }
+```
+
+- `icon`: `obs-closed`, `no-source`, `server-off`, `not-live`, `password`, `no-sound` or `error`. Each one has its own text, in English or in French.
+- `message`: replaces this text, 12 characters at most.
+
+One of them is enough. Without them, the key shows REFUSED.
+
+An icon chosen in the Stream Deck app hides the reason, and a title is written over it. Set your images in the panel to see it, or keep the panel open.
 
 ## Examples
 
