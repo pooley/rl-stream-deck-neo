@@ -33,6 +33,34 @@
         { "Name": "Off", "Image": "imgs/button-off" },
         { "Name": "On", "Image": "imgs/button-on" }
       ]
+    },
+    {
+      "UUID": "com.pooley.rl-stream-deck-neo.microphone",
+      "Name": "Microphone",
+      "Tooltip": "Mutes the microphone through your own server, and shows its real state",
+      "Icon": "imgs/microphone",
+      "PropertyInspectorPath": "ui/microphone.html",
+      "Controllers": ["Keypad"],
+      "DisableAutomaticStates": true,
+      "SupportedInMultiActions": false,
+      "States": [
+        { "Name": "On", "Image": "imgs/microphone-open" },
+        { "Name": "Muted", "Image": "imgs/microphone-muted" }
+      ]
+    },
+    {
+      "UUID": "com.pooley.rl-stream-deck-neo.sfx",
+      "Name": "SFX",
+      "Tooltip": "Plays a random sound of a folder through OBS",
+      "Icon": "imgs/sfx",
+      "PropertyInspectorPath": "ui/sfx.html",
+      "Controllers": ["Keypad"],
+      "DisableAutomaticStates": true,
+      "SupportedInMultiActions": false,
+      "States": [
+        { "Name": "Ready", "Image": "imgs/sfx-off" },
+        { "Name": "Playing", "Image": "imgs/sfx-on" }
+      ]
     }
   ],
   "OS": [

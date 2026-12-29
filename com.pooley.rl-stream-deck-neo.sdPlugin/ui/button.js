@@ -9,6 +9,10 @@ const TEXTS = {
     statusField: "Field to read in the answer",
     progressField: "Field that gives the progress (optional)",
     progressHelp: "Expects { startedAt, endsAt } in milliseconds. Not shown if you chose your own icon for the key.",
+    offImage: "Image when off (optional)",
+    onImage: "Image when on (optional)",
+    pickImage: "Choose…",
+    imageHelp: "SVG, PNG or JPEG. For the off state, a folder of images is played in a loop. The bar is drawn over the on image. Leave the icons of the key unchanged in the app, or they hide these. The label is the title of the key, above.",
     noSecret: "These settings are part of the profiles you export: do not put a password or a token here.",
     sent: "Last press: OK",
     reasons: {
@@ -28,6 +32,10 @@ const TEXTS = {
     statusField: "Champ à lire dans la réponse",
     progressField: "Champ qui donne la progression (facultatif)",
     progressHelp: "Attend { startedAt, endsAt } en millisecondes. Invisible si tu as choisi ta propre icône pour la touche.",
+    offImage: "Image pour l’état OFF (facultatif)",
+    onImage: "Image pour l’état ON (facultatif)",
+    pickImage: "Choisir…",
+    imageHelp: "SVG, PNG ou JPEG. Pour l’état OFF, un dossier d’images est joué en boucle. La barre est dessinée sur l’image ON. Ne choisis pas d’icône dans l’application : elle cacherait celle-ci. Le libellé est le titre de la touche, plus haut.",
     noSecret: "Ces réglages font partie des profils que tu exportes : n’y mets ni mot de passe ni jeton.",
     sent: "Dernier appui : OK",
     reasons: {
@@ -40,7 +48,7 @@ const TEXTS = {
 };
 
 const $ = (id) => document.getElementById(id);
-const FIELDS = ["url", "method", "body", "statusUrl", "statusField", "progressField"];
+const FIELDS = ["url", "method", "body", "statusUrl", "statusField", "progressField", "offImage", "onImage"];
 let text = TEXTS.en;
 
 function isJson(value) {

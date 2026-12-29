@@ -35,22 +35,24 @@ function candidates(id: RankId): string[] {
   );
 }
 
-async function readEmblem(directory: string, file: string): Promise<Emblem> {
-  const format = FORMATS[extname(file).toLowerCase()];
+/** The image as a data URI, or null when it cannot be used. */
+export async function readImage(path: string): Promise<string | null> {
+  const format = FORMATS[extname(path).toLowerCase()];
   try {
-    const path = join(directory, file);
     const info = await stat(path);
     if (format && info.isFile() && info.size <= MAX_BYTES) {
       const bytes = await readFile(path);
-      if (format.matches(bytes)) {
-        const dataUri = `data:${format.mime};base64,${bytes.toString("base64")}`;
-        return { status: "found", file, dataUri };
-      }
+      if (format.matches(bytes)) return `data:${format.mime};base64,${bytes.toString("base64")}`;
     }
   } catch {
     // Reported below, like any other file that cannot be used.
   }
-  return { status: "unreadable", file };
+  return null;
+}
+
+async function readEmblem(directory: string, file: string): Promise<Emblem> {
+  const dataUri = await readImage(join(directory, file));
+  return dataUri ? { status: "found", file, dataUri } : { status: "unreadable", file };
 }
 
 /** Reads the 23 emblems of a folder once. Read-only, subfolders are ignored. */

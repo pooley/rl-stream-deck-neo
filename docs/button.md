@@ -9,6 +9,7 @@ The **Request Button** action sends an HTTP request to your own system when you 
 | JSON to send | Optional, not used with `GET` |
 | State address | Optional. Read every 3 seconds with `GET` to know whether the key is on or off |
 | Field to read | Path of the value in the answer, such as `enabled` or `bot.enabled`. Leave it empty when the whole answer is the value |
+| Images when on and off | Optional. See [Look](#look) |
 | Progress field | Optional. Path of the progress in the same answer, such as `timer` |
 
 The key shows a check mark when the request succeeds and a warning sign when it fails. A failure is no answer within 10 seconds, an HTTP error, or an answer that contains `"ok": false`. Keep the panel open while you press the key to read the reason.
@@ -29,9 +30,16 @@ The bar shows only while the key is on. Send `null` when there is nothing to cou
 
 The Stream Deck app gives priority to an icon you chose yourself, so the bar does not appear on a key with a custom "on" icon. The title stays visible in both cases.
 
+To keep your own image with the bar, set it in **Image when on** instead. The bar is dark and drawn at the very bottom, without the seconds, so choose a light image.
+
 ## Look
 
-You can change the icon and the title of the key in the Stream Deck app, separately for off and on.
+The label is the title of the key, in the Stream Deck app. It can differ between off and on.
+
+There are two ways to change the images, separately for off and on:
+
+- In the panel, with the path of an SVG, PNG or JPEG file, 1 MB at most. An SVG needs a `viewBox`. The file is read when the key appears, and stays where it is: an exported profile only holds its path. If it cannot be read, the key uses its usual look. For the off state, the path of a folder plays its images in a loop, 10 per second and 100 at most, sorted by the numbers in their names.
+- In the Stream Deck app, by choosing an icon for the key. It is stored in the profile, can be an animated GIF, and hides the image of the panel.
 
 ## Examples
 

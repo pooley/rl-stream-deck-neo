@@ -1,8 +1,12 @@
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import assert from "node:assert/strict";
 import { once } from "node:events";
 import { createServer, type RequestListener } from "node:http";
 import type { AddressInfo } from "node:net";
 import { test, type TestContext } from "node:test";
+import { readPicture, withProgress, type Picture } from "../src/keys/picture.ts";
 import { parseProgress, progressImage } from "../src/button/progress.ts";
 import { isOn, readAnswer, sendRequest } from "../src/button/request.ts";
 
@@ -87,4 +91,29 @@ test("draws the seconds left and keeps the bar inside its track", () => {
   assert.match(at(5_000), />60<\/text>/);
   assert.doesNotMatch(at(5_000), /#4be08a/);
   assert.match(at(99_000), />0<\/text>.*width="116\.0"/);
+});
+
+test("reads the images chosen for a key, and draws the bar over them", async (t) => {
+  const folder = await mkdtemp(join(tmpdir(), "picture-"));
+  t.after(() => rm(folder, { recursive: true }));
+  const file = async (name: string, content: string): Promise<Picture | null> => {
+    await writeFile(join(folder, name), content);
+    return readPicture(join(folder, name));
+  };
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><rect width="96" height="96"/></svg>';
+  const picture = await file("on.svg", svg + "\n");
+  assert.ok(picture);
+  assert.equal(decodeURIComponent(picture.image), `data:image/svg+xml,${svg}`);
+  assert.equal(await file("no-box.svg", "<svg></svg>"), null);
+  assert.equal(await file("photo.svg", "PNG"), null);
+  assert.equal(await file("huge.png", "x".repeat(1_000_001)), null);
+  assert.equal(await readPicture(join(folder, "missing.svg")), null);
+  assert.equal(await readPicture(undefined), null);
+
+  const draw = (chosen: Picture) => decodeURIComponent(withProgress(chosen, { startedAt: 0, endsAt: 60_000 }, 15_000));
+  const photo = await file("on.PNG", "photo");
+  assert.ok(photo);
+  assert.equal(photo.image, "data:image/png;base64,cGhvdG8=");
+  assert.match(draw(photo), /<image [^>]*base64,cGhvdG8="\/><rect x="18"/);
+  assert.match(draw(picture), /<rect x="12" y="86\.9\d*" width="72\.00".*width="18\.00" height="4" rx="2".*<\/svg>$/);
 });

@@ -8,9 +8,15 @@ export function parseProgress(value: unknown): Progress | null {
   return Number.isFinite(startedAt) && Number.isFinite(endsAt) && endsAt > startedAt ? { startedAt, endsAt } : null;
 }
 
+/** Part already done, from 0 to 1. */
+export function elapsed({ startedAt, endsAt }: Progress, now: number): number {
+  return Math.min(1, Math.max(0, (now - startedAt) / (endsAt - startedAt)));
+}
+
 /** The "on" look of the key, with the seconds left and a bar that fills up. The bottom is left free for the title. */
-export function progressImage({ startedAt, endsAt }: Progress, now: number): string {
-  const done = Math.min(1, Math.max(0, (now - startedAt) / (endsAt - startedAt)));
+export function progressImage(progress: Progress, now: number): string {
+  const { startedAt, endsAt } = progress;
+  const done = elapsed(progress, now);
   const seconds = Math.min(Math.ceil((endsAt - startedAt) / 1000), Math.max(0, Math.ceil((endsAt - now) / 1000)));
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" width="144" height="144" viewBox="0 0 144 144">` +

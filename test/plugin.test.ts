@@ -2,9 +2,13 @@
 import assert from "node:assert/strict";
 import { once } from "node:events";
 import { readFileSync } from "node:fs";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
+import { setTimeout as delay } from "node:timers/promises";
 import { WebSocketServer } from "ws";
 import { startPlugin } from "./deck.ts";
 
@@ -159,6 +163,49 @@ test("keys on one address share its readings, and a progress bar runs until its 
   await image("b", false);
   await state("a", 1);
   await state("b", 0);
+});
+
+test("a folder of images is played in a loop while the key is off", { timeout: 20_000 }, async (t) => {
+  let on = false;
+  const server = createServer((_, response) => response.end(JSON.stringify(on))).listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const folder = await mkdtemp(join(tmpdir(), "frames-"));
+  t.after(async () => {
+    server.closeAllConnections();
+    server.close();
+    await rm(folder, { recursive: true });
+  });
+  const svg = (n: number) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9"><path d="M${n} 0"/></svg>`;
+  for (const n of [1, 2, 10]) await writeFile(join(folder, `${n}.svg`), svg(n));
+  const { commands, waitFor, send } = await startPlugin(t);
+  const event = (name: string) =>
+    send({
+      event: name,
+      action: "com.pooley.rl-stream-deck-neo.button",
+      context: "loop",
+      device: "neo",
+      payload: { controller: "Keypad", coordinates: { column: 0, row: 0 }, isInMultiAction: false, resources: {}, settings: { statusUrl: `http://127.0.0.1:${portOf(server)}`, offImage: folder }, state: 0 },
+    });
+  const images = () => commands.filter((c) => c.event === "setImage" && c.payload?.state === 0).map((c) => c.payload?.image);
+  event("willAppear");
+  await waitFor(() => images().length >= 5);
+  const [first, second, third, ...again] = images();
+  assert.equal(new Set([first, second, third]).size, 3);
+  assert.deepEqual(again.slice(0, 2), [first, second]);
+
+  on = true;
+  await waitFor((c) => c.event === "setState" && c.payload?.state === 1);
+  commands.length = 0;
+  await delay(400);
+  assert.deepEqual(images(), [], "nothing is drawn while the key is on");
+  on = false;
+  await waitFor(() => images().length > 0);
+  assert.equal(images()[0], first);
+  event("willDisappear");
+  await delay(200);
+  commands.length = 0;
+  await delay(300);
+  assert.deepEqual(images(), []);
 });
 
 test("the Infobar counts an activity down, then shows the MMR again by itself", { timeout: 20_000 }, async (t) => {

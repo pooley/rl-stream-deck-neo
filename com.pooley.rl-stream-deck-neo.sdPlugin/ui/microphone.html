@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Microphone</title>
+    <link rel="stylesheet" href="settings.css" />
+    <script src="images.js" defer></script>
+    <script src="microphone.js" defer></script>
+  </head>
+  <body>
+    <label for="url" data-text="address"></label>
+    <input id="url" type="text" spellcheck="false" placeholder="http://127.0.0.1:3000/microphone" />
+    <p data-text="help"></p>
+    <p id="outcome" role="status"></p>
+
+    <label for="openImage" data-text="openImage"></label>
+    <input id="openImage" type="text" spellcheck="false" placeholder="C:\icons\key.svg" />
+    <div class="buttons">
+      <label class="button" for="openImageFile" data-text="pickImage"></label>
+      <input id="openImageFile" type="file" accept=".svg,.png,.jpg,.jpeg" data-path-of="openImage" />
+    </div>
+    <label for="mutedImage" data-text="mutedImage"></label>
+    <input id="mutedImage" type="text" spellcheck="false" placeholder="C:\icons\key.svg" />
+    <div class="buttons">
+      <label class="button" for="mutedImageFile" data-text="pickImage"></label>
+      <input id="mutedImageFile" type="file" accept=".svg,.png,.jpg,.jpeg" data-path-of="mutedImage" />
+    </div>
+    <label for="unknownImage" data-text="unknownImage"></label>
+    <input id="unknownImage" type="text" spellcheck="false" placeholder="C:\icons\key.svg" />
+    <div class="buttons">
+      <label class="button" for="unknownImageFile" data-text="pickImage"></label>
+      <input id="unknownImageFile" type="file" accept=".svg,.png,.jpg,.jpeg" data-path-of="unknownImage" />
+    </div>
+    <p data-text="imageHelp"></p>
+
+    <p data-text="noSecret"></p>
+  </body>
+</html>

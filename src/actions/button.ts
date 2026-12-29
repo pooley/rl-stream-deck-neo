@@ -9,10 +9,13 @@ import streamDeck, {
 import { StatusFeeds } from "../button/feed.ts";
 import { parseProgress, progressImage, type Progress } from "../button/progress.ts";
 import { isOn, pick, sendRequest, type ButtonSettings } from "../button/request.ts";
+import { readFrames, readPicture, withProgress } from "../keys/picture.ts";
 
 const STATUS_INTERVAL = 3_000;
 /** The app accepts up to 10 images per second: one is enough to count seconds. */
 const PROGRESS_INTERVAL = 1_000;
+/** Of a folder of images: the most the app accepts. */
+const FRAME_INTERVAL = 100;
 
 /** A key that sends a request, and shows an on/off state when it has an address to read it from. */
 export class ButtonAction extends SingletonAction<ButtonSettings> {
@@ -20,13 +23,15 @@ export class ButtonAction extends SingletonAction<ButtonSettings> {
   readonly #feeds = new StatusFeeds(STATUS_INTERVAL);
   /** One entry per visible key that has a state to follow: the function that stops following it. */
   readonly #watches = new Map<string, () => void>();
+  /** Latest call for each key: an earlier one may still be reading its images. */
+  readonly #calls = new Map<string, symbol>();
 
   override onWillAppear({ action, payload }: WillAppearEvent<ButtonSettings>): void {
-    if (action.isKey()) this.#watch(action, payload.settings);
+    if (action.isKey()) void this.#watch(action, payload.settings);
   }
 
   override onDidReceiveSettings({ action, payload }: DidReceiveSettingsEvent<ButtonSettings>): void {
-    if (action.isKey()) this.#watch(action, payload.settings);
+    if (action.isKey()) void this.#watch(action, payload.settings);
   }
 
   override onWillDisappear({ action }: WillDisappearEvent<ButtonSettings>): void {
@@ -46,18 +51,35 @@ export class ButtonAction extends SingletonAction<ButtonSettings> {
   }
 
   #unwatch(id: string): void {
+    this.#calls.delete(id);
     this.#watches.get(id)?.();
     this.#watches.delete(id);
   }
 
-  #watch(action: KeyAction<ButtonSettings>, settings: ButtonSettings): void {
+  async #watch(action: KeyAction<ButtonSettings>, settings: ButtonSettings): Promise<void> {
     this.#unwatch(action.id);
     const { statusUrl, progressField } = settings;
+    const call = Symbol();
+    this.#calls.set(action.id, call);
+    const [frames, picture] = await Promise.all([readFrames(settings.offImage), readPicture(settings.onImage)]);
+    if (this.#calls.get(action.id) !== call) return;
+    // Without a file, back to the icon of the key: a path may have just been removed.
+    void action.setImage(frames[0], { state: 0 });
+    let shown: boolean | undefined;
+    let loop: NodeJS.Timeout | undefined;
+    if (frames.length > 1) {
+      let frame = 0;
+      loop = setInterval(() => {
+        // Starts again from the first image each time the key goes off.
+        frame = shown ? -1 : (frame + 1) % frames.length;
+        if (!shown) void action.setImage(frames[frame], { state: 0 });
+      }, FRAME_INTERVAL);
+    }
     if (!statusUrl) {
       void action.setState(0);
+      this.#watches.set(action.id, () => clearInterval(loop));
       return;
     }
-    let shown: boolean | undefined;
     let progress: Progress | null = null;
     let timer: NodeJS.Timeout | undefined;
 
@@ -65,12 +87,13 @@ export class ButtonAction extends SingletonAction<ButtonSettings> {
     const clear = (): void => {
       clearInterval(timer);
       progress = null;
-      void action.setImage(undefined, { state: 1 });
+      void action.setImage(picture?.image, { state: 1 });
     };
     const draw = (): void => {
       if (!progress) return;
       if (Date.now() < progress.endsAt) {
-        void action.setImage(progressImage(progress, Date.now()), { state: 1 });
+        const now = Date.now();
+        void action.setImage(picture ? withProgress(picture, progress, now) : progressImage(progress, now), { state: 1 });
         return;
       }
       clear();
@@ -88,7 +111,7 @@ export class ButtonAction extends SingletonAction<ButtonSettings> {
       timer = setInterval(draw, PROGRESS_INTERVAL);
     };
 
-    if (progressField) clear();
+    clear();
     const stop = this.#feeds.listen(statusUrl, (answer) => {
       const on = isOn(answer, settings);
       if (progressField) follow(on ? parseProgress(pick(answer, progressField)) : null);
@@ -97,6 +120,7 @@ export class ButtonAction extends SingletonAction<ButtonSettings> {
     });
     this.#watches.set(action.id, () => {
       stop();
+      clearInterval(loop);
       if (progress) clear();
     });
   }

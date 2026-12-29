@@ -3,6 +3,7 @@ import type { JsonObject } from "@elgato/utils";
 import type { EmblemFolder } from "./emblems/folder.ts";
 import { RANK_IDS, shortName } from "./protocol/ranks.ts";
 import type { ParseResult } from "./protocol/snapshot.ts";
+import type { ObsSettings } from "./sfx/obs.ts";
 import type { Link } from "./state/monitor.ts";
 
 /** Shared by every action. Global settings are not part of exported profiles, so the token stays private. */
@@ -11,6 +12,7 @@ export type Settings = {
   token?: string;
   pollSeconds?: number;
   emblemFolder?: string;
+  obs?: ObsSettings;
 };
 
 export type PanelRequest =

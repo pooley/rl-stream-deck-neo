@@ -16,6 +16,10 @@ export type ButtonSettings = {
   statusField?: string;
   /** Path of { startedAt, endsAt } in the same answer. Draws a progress bar on the key while it is on. */
   progressField?: string;
+  /** Image file shown while the key is off, or folder of images played in a loop. */
+  offImage?: string;
+  /** Image file shown while the key is on. The app hides the bar behind an icon chosen there, but not behind this one. */
+  onImage?: string;
 };
 
 export type Outcome =

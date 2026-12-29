@@ -30,6 +30,14 @@ Everything is set from the panel of the action in the Stream Deck app. See [Conf
 
 A second action, for the keys, sends an HTTP request to a program of yours and can show whether it is on or off. See [Request button](docs/button.md).
 
+## Microphone
+
+A third action mutes your microphone through a server of yours, and always shows its real state. See [Microphone](docs/microphone.md).
+
+## SFX
+
+A fourth action plays a random sound of a folder through OBS, on your stream and in your headphones. See [SFX](docs/sfx.md).
+
 ## Rank emblems
 
 The plugin ships no Rocket League artwork. You choose a folder of your own, with one PNG, SVG or JPEG file per rank. See [Rank emblems](docs/emblems.md).
@@ -62,11 +70,14 @@ To work in the Stream Deck app, build the plugin, run `npx streamdeck dev` and `
 | `src/emblems/` | Reading of the emblem folder |
 | `com.pooley.rl-stream-deck-neo.sdPlugin/` | What gets installed |
 | `src/sources/` | Connections to a provider |
+| `src/keys/` | Images chosen for the keys |
 | `src/button/` | Requests sent by the button |
+| `src/microphone/` | Requests, drawing and transitions of the microphone key |
+| `src/sfx/` | Choice of a sound and playback through OBS |
 | `src/state/` | What to display, depending on the data and the connection |
 | `src/actions/` | The only code tied to the Stream Deck SDK, with `src/plugin.ts` |
 | `examples/` | Demo provider |
-| `tools/` | Preview |
+| `tools/` | Preview, images and leveling of the sounds |
 | `test/` | Tests |
 | `docs/` | Documentation |
 

@@ -4,6 +4,7 @@
     <meta charset="utf-8" />
     <title>Request Button</title>
     <link rel="stylesheet" href="settings.css" />
+    <script src="images.js" defer></script>
     <script src="button.js" defer></script>
   </head>
   <body>
@@ -35,7 +36,21 @@
       <label for="progressField" data-text="progressField"></label>
       <input id="progressField" type="text" spellcheck="false" placeholder="timer" />
       <p data-text="progressHelp"></p>
+      <label for="onImage" data-text="onImage"></label>
+      <input id="onImage" type="text" spellcheck="false" placeholder="C:\icons\key.svg" />
+      <div class="buttons">
+        <label class="button" for="onImageFile" data-text="pickImage"></label>
+        <input id="onImageFile" type="file" accept=".svg,.png,.jpg,.jpeg" data-path-of="onImage" />
+      </div>
     </div>
+
+    <label for="offImage" data-text="offImage"></label>
+    <input id="offImage" type="text" spellcheck="false" placeholder="C:\icons\key.svg" />
+    <div class="buttons">
+      <label class="button" for="offImageFile" data-text="pickImage"></label>
+      <input id="offImageFile" type="file" accept=".svg,.png,.jpg,.jpeg" data-path-of="offImage" />
+    </div>
+    <p data-text="imageHelp"></p>
 
     <p data-text="noSecret"></p>
   </body>

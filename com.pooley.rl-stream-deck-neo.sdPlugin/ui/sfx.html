@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>SFX</title>
+    <link rel="stylesheet" href="settings.css" />
+    <script src="images.js" defer></script>
+    <script src="sfx.js" defer></script>
+  </head>
+  <body>
+    <label for="folder" data-text="folder"></label>
+    <input id="folder" type="text" spellcheck="false" />
+    <div class="buttons">
+      <label class="button" for="soundFile" data-text="pick"></label>
+      <input id="soundFile" type="file" accept=".wav,.mp3,.ogg,.flac,.m4a,.aac,.opus" />
+    </div>
+    <p data-text="pickHelp"></p>
+    <p id="outcome" role="status"></p>
+
+    <label for="offImage" data-text="offImage"></label>
+    <input id="offImage" type="text" spellcheck="false" placeholder="C:\icons\key.svg" />
+    <div class="buttons">
+      <label class="button" for="offImageFile" data-text="pickImage"></label>
+      <input id="offImageFile" type="file" accept=".svg,.png,.jpg,.jpeg" data-path-of="offImage" />
+    </div>
+    <label for="onImage" data-text="onImage"></label>
+    <input id="onImage" type="text" spellcheck="false" placeholder="C:\icons\key.svg" />
+    <div class="buttons">
+      <label class="button" for="onImageFile" data-text="pickImage"></label>
+      <input id="onImageFile" type="file" accept=".svg,.png,.jpg,.jpeg" data-path-of="onImage" />
+    </div>
+    <p data-text="imageHelp"></p>
+
+    <label for="source" data-text="source"></label>
+    <input id="source" type="text" spellcheck="false" placeholder="SFX" />
+    <label for="address" data-text="address"></label>
+    <input id="address" type="text" spellcheck="false" placeholder="ws://127.0.0.1:4455" />
+    <label for="password" data-text="password"></label>
+    <input id="password" type="password" autocomplete="off" />
+    <p data-text="shared"></p>
+  </body>
+</html>
