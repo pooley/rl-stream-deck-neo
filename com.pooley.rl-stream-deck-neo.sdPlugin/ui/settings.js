@@ -21,6 +21,17 @@ const TEXTS = {
       "not-a-folder": "This path is not a folder.",
       "not-readable": "This folder cannot be read.",
     },
+    intro: "Play an intro when the provider starts",
+    introHelp: "The keys of this plugin appear one row after the other. Keys whose image was chosen in the Stream Deck app stay as they are.",
+    introPicture: "Infobar image during the intro (optional)",
+    introPick: "Pick an image…",
+    introPlay: "Play now",
+    introPictureHelp: "232 × 50 pixels. For an animation, paste the path of a folder of numbered images: 10 per second, 100 at most.",
+    pictureErrors: {
+      "not-found": "This image or folder does not exist.",
+      unreadable: "This image cannot be used: PNG, JPEG or SVG only.",
+      "no-image": "This folder has no usable image.",
+    },
     missing: "missing",
     unreadable: "cannot be used",
   },
@@ -45,6 +56,17 @@ const TEXTS = {
       "not-found": "Ce dossier n’existe pas.",
       "not-a-folder": "Ce chemin n’est pas un dossier.",
       "not-readable": "Ce dossier est illisible.",
+    },
+    intro: "Jouer une intro au démarrage du fournisseur",
+    introHelp: "Les touches de ce plugin apparaissent rangée par rangée. Celles dont l’image a été choisie dans l’application Stream Deck restent telles quelles.",
+    introPicture: "Image de l’Infobar pendant l’intro (facultatif)",
+    introPick: "Choisir une image…",
+    introPlay: "Jouer maintenant",
+    introPictureHelp: "232 × 50 pixels. Pour une animation, colle le chemin d’un dossier d’images numérotées : 10 par seconde, 100 au maximum.",
+    pictureErrors: {
+      "not-found": "Cette image ou ce dossier n’existe pas.",
+      unreadable: "Cette image est inutilisable : PNG, JPEG ou SVG uniquement.",
+      "no-image": "Ce dossier ne contient aucune image utilisable.",
     },
     missing: "absent",
     unreadable: "inutilisable",
@@ -71,6 +93,8 @@ function save() {
     const value = $(id).value.trim();
     if (value) settings[id] = id === "pollSeconds" ? Number(value) : value;
   }
+  const picture = $("introPicture").value.trim();
+  settings.intro = { enabled: $("introEnabled").checked, ...(picture && { picture }) };
   showPoll();
   sendToPlugin({ type: "save", settings });
 }
@@ -78,12 +102,17 @@ function save() {
 const receive = {
   settings({ settings }) {
     for (const id of FIELDS) $(id).value = settings[id] ?? "";
+    $("introEnabled").checked = Boolean(settings.intro?.enabled);
+    $("introPicture").value = settings.intro?.picture ?? "";
     showPoll();
   },
   status({ link, problem, graphHidden }) {
     $("status").textContent = text.link[link];
     $("status").classList.toggle("warning", link === "lost" || link === "bad-address");
     showWarning("problem", problem ? text.problem + problem : graphHidden ? text.graphHidden : null);
+  },
+  picture({ error }) {
+    showWarning("pictureError", error && text.pictureErrors[error]);
   },
   emblems({ error, emblems }) {
     showWarning("folderError", error && text.folderErrors[error]);
@@ -109,13 +138,25 @@ const receive = {
   },
 };
 
-for (const id of FIELDS) $(id).addEventListener("change", save);
+/** Stream Deck gives the full path of the file, URL-encoded, after the usual fake prefix. */
+function pickedPath(input) {
+  const path = decodeURIComponent(input.value.replace(/^C:\\fakepath\\/i, ""));
+  input.value = "";
+  return path;
+}
+
+for (const id of [...FIELDS, "introEnabled", "introPicture"]) $(id).addEventListener("change", save);
+$("playIntro").addEventListener("click", () => sendToPlugin({ type: "play-intro" }));
+$("introFile").addEventListener("change", ({ target }) => {
+  const path = pickedPath(target);
+  if (!path) return;
+  $("introPicture").value = path;
+  save();
+});
 $("reload").addEventListener("click", () => sendToPlugin({ type: "reload-emblems" }));
 $("emblemFile").addEventListener("change", ({ target }) => {
-  // Stream Deck gives the full path of the file, URL-encoded, after the usual fake prefix.
-  const path = decodeURIComponent(target.value.replace(/^C:\\fakepath\\/i, ""));
+  const path = pickedPath(target);
   const folder = path.replace(/[\\/][^\\/]*$/, "");
-  target.value = "";
   if (!folder || folder === path) return;
   $("emblemFolder").value = folder;
   save();

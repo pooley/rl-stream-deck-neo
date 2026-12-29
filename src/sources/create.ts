@@ -13,12 +13,19 @@ export interface SourceSettings {
   pollSeconds?: number;
 }
 
+/** Retrying a program of the same computer costs nothing: its start is noticed right away. */
+const LOCAL_RETRY_DELAY = 2_000;
+const LOCAL = new Set(["127.0.0.1", "localhost", "[::1]"]);
+
 /** Picks the source from the address. Null when the address cannot be used. */
 export function createSource({ url = "", token, pollSeconds }: SourceSettings): Source | null {
   if (!URL.canParse(url)) return null;
   const address = new URL(url);
   address.hash = "";
-  const options = token ? { token } : {};
+  const options = {
+    ...(token && { token }),
+    ...(LOCAL.has(address.hostname) && { maxRetryDelay: LOCAL_RETRY_DELAY }),
+  };
   switch (address.protocol) {
     case "ws:":
     case "wss:":

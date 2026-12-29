@@ -9,6 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
+import { fileURLToPath } from "node:url";
 import { WebSocketServer } from "ws";
 import { startPlugin } from "./deck.ts";
 
@@ -235,4 +236,45 @@ test("the Infobar counts an activity down, then shows the MMR again by itself", 
   await waitFor((c) => c.payload?.["activity-time"]?.value === "00:01");
   commands.length = 0;
   await waitFor((c) => c.payload?.mmr?.value === "1131" && c.payload?.["activity-label"]?.enabled === false);
+});
+
+test("a provider that starts plays the intro: the keys from black, the picture, then the MMR", { timeout: 30_000 }, async (t) => {
+  const { commands, waitFor, send } = await startPlugin(t);
+  // An address where nothing answers yet.
+  const free = createServer().listen(0, "127.0.0.1");
+  await once(free, "listening");
+  const port = portOf(free);
+  free.close();
+  const picture = fileURLToPath(new URL("../com.pooley.rl-stream-deck-neo.sdPlugin/imgs/plugin.png", import.meta.url));
+  send({ event: "didReceiveGlobalSettings", payload: { settings: { url: `ws://127.0.0.1:${port}`, intro: { enabled: true, picture } } } });
+  const appear = (action: string, context: string, controller: string) =>
+    send({
+      event: "willAppear",
+      action: `com.pooley.rl-stream-deck-neo.${action}`,
+      context,
+      device: "neo",
+      payload: { controller, coordinates: { column: 0, row: 0 }, isInMultiAction: false, resources: {}, settings: {}, state: 0 },
+    });
+  appear("mmr", "infobar", "Neo");
+  appear("button", "key", "Keypad");
+  await delay(5_200);
+  commands.length = 0;
+  const provider = new WebSocketServer({ host: "127.0.0.1", port });
+  provider.on("connection", (client) => client.send(full));
+  t.after(() => {
+    for (const client of provider.clients) client.terminate();
+    provider.close();
+  });
+
+  const opacity = (key: string, value: number) =>
+    waitFor((c) => c.event === "setFeedback" && c.payload?.[key]?.enabled === true && c.payload[key].opacity === value);
+  await opacity("intro", 1);
+  await opacity("mmr", 1);
+  const images = commands.filter((c) => c.event === "setImage" && c.context === "key").map((c) => c.payload?.image);
+  assert.ok(images.length > 4 && images.slice(1, -1).every((image) => image.includes("fill-opacity")));
+  assert.equal(images.at(-1), undefined, "the key has its own image again");
+  const shown = commands.filter((c) => c.event === "setFeedback");
+  const first = shown.findIndex((c) => c.payload?.mmr?.enabled);
+  assert.ok(shown.slice(0, first).some((c) => c.payload?.intro?.enabled));
+  assert.ok(shown[first]?.payload?.mmr.opacity < 1);
 });

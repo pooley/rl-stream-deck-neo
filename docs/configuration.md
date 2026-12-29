@@ -8,6 +8,7 @@ Add the **MMR** action to the Infobar in the Stream Deck app, then select it to 
 | Read every | HTTP only. 5 seconds by default, 2 at least |
 | Token | Optional, sent to the provider in the `Authorization: Bearer` header |
 | Emblem folder | Pick any emblem of the folder, or paste the path of the folder. See [Rank emblems](emblems.md) |
+| Intro | Off by default. Makes the keys appear row by row when the provider starts, then an image of your own in the Infobar. See [Intro](intro.md) |
 
 The panel shows the state of the connection, the reason why a message was refused, and the emblems found in the folder.
 

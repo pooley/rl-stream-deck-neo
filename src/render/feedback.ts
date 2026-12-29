@@ -48,7 +48,9 @@ export type Display =
       linkLost: boolean;
     }
   /** Drawn over what it interrupts, which shows again when the alert leaves. */
-  | { kind: "alert"; alert: Alert; elapsed: number; under: Exclude<Display, { kind: "alert" }> };
+  | { kind: "alert"; alert: Alert; elapsed: number; under: Exclude<Display, { kind: "alert" | "intro" }> }
+  /** The picture of the intro, or the usual display that fades in after it. */
+  | { kind: "intro"; picture: string | null; opacity: number; under: Display | null };
 
 /** Every item of layouts/infobar.json. */
 export const ITEM_KEYS = [
@@ -62,10 +64,13 @@ export const ITEM_KEYS = [
   "activity-label", "activity-detail", "activity-time", "activity-bar",
   "alert-back", "alert-user-1", "alert-user-2", "alert-user-3", "alert-user-up-1", "alert-user-up-2", "alert-recipient",
   "alert-front", "alert-amount-1", "alert-amount-2", "alert-amount-3", "alert-unit", "alert-tip-1", "alert-tip-2", "alert-tip-3",
+  "intro",
 ] as const;
 
 export type ItemKey = (typeof ITEM_KEYS)[number];
-export type Item = { enabled: false } | { enabled: true; value: string; color?: string; opacity: 0.5 | 1 };
+/** The only values the app accepts. */
+export type Opacity = 0 | 0.1 | 0.2 | 0.3 | 0.4 | 0.5 | 0.6 | 0.7 | 0.8 | 0.9 | 1;
+export type Item = { enabled: false } | { enabled: true; value: string; color?: string; opacity: Opacity };
 export type Feedback = Record<ItemKey, Item>;
 
 function hidden(): Feedback {
@@ -92,6 +97,14 @@ function changeColor(value: number): string {
  * "losses-2"...) and only the right one is enabled.
  */
 export function buildFeedback(display: Display, language: Language = "en"): Feedback {
+  if (display.kind === "intro") {
+    const { picture, under } = display;
+    const faded = (opacity: number) => (Math.round(opacity * display.opacity * 10) / 10) as Opacity;
+    const feedback = under ? buildFeedback(under, language) : hidden();
+    if (picture) feedback.intro = { enabled: true, value: picture, opacity: 1 };
+    for (const item of Object.values(feedback)) if (item.enabled) item.opacity = faded(item.opacity);
+    return feedback;
+  }
   if (display.kind === "alert") {
     const { items, covers } = drawAlert(display.alert, display.elapsed, language);
     const feedback = covers ? hidden() : buildFeedback(display.under, language);

@@ -7,11 +7,17 @@ import type { Source } from "../sources/source.ts";
 /** Between two drawings of an activity, in milliseconds. */
 export const ACTIVITY_FRAME = 250;
 
+/** A shorter cut is a hiccup, not a provider that starts. */
+const MIN_OFFLINE = 5_000;
+
 export type Link = "none" | "connecting" | "connected" | "lost";
 
 /** Follows one source and says what the Infobar must display. */
 export class Monitor {
   readonly #onChange: () => void;
+  readonly #onProviderStart: () => void;
+  /** Start of the current cut, or of the wait for the first message. */
+  #offlineSince: number | null = null;
   #source: Source | null = null;
   #emblems: Record<RankId, Emblem> | null = null;
   #snapshot: Snapshot | null = null;
@@ -24,8 +30,10 @@ export class Monitor {
   #waiting: Alert[] = [];
   #alert: { alert: Alert; startedAt: number } | null = null;
 
-  constructor(onChange: () => void) {
+  /** @param onProviderStart called at the first valid message after a real absence, not when the provider was already there */
+  constructor(onChange: () => void, onProviderStart: () => void = () => {}) {
     this.#onChange = onChange;
+    this.#onProviderStart = onProviderStart;
   }
 
   /** Result of the last message, for the settings panel. */
@@ -54,11 +62,13 @@ export class Monitor {
     this.#alert = null;
     this.#live = false;
     this.#link = source ? "connecting" : "none";
+    this.#offlineSince = source ? performance.now() : null;
     source?.start({
       onMessage: (text) => this.#receive(text),
       onDown: () => {
         this.#live = false;
         this.#link = "lost";
+        this.#offlineSince ??= performance.now();
         this.#onChange();
       },
     });
@@ -90,7 +100,7 @@ export class Monitor {
   }
 
   /** The activity while it lasts, otherwise the MMR. */
-  #withoutAlert(snapshot: Snapshot, now: number): Exclude<Display, { kind: "alert" }> {
+  #withoutAlert(snapshot: Snapshot, now: number): Exclude<Display, { kind: "alert" | "intro" }> {
     const { activity } = snapshot;
     if (activity && activity.endsAt > now) {
       return {
@@ -117,6 +127,9 @@ export class Monitor {
     if (this.#lastResult.ok) {
       this.#snapshot = this.#lastResult.snapshot;
       this.#live = true;
+      const absent = this.#offlineSince !== null && performance.now() - this.#offlineSince >= MIN_OFFLINE;
+      this.#offlineSince = null;
+      if (absent) this.#onProviderStart();
       const { alerts } = this.#snapshot;
       this.#waiting.push(...alerts.filter(({ id }) => !this.#knownAlerts.has(id)));
       this.#knownAlerts = new Set(alerts.map(({ id }) => id));

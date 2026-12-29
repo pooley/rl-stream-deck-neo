@@ -4,15 +4,22 @@ import { InfobarAction } from "./actions/infobar.ts";
 import { MicrophoneAction } from "./actions/microphone.ts";
 import { SfxAction } from "./actions/sfx.ts";
 import { openEmblemFolder, type EmblemFolder } from "./emblems/folder.ts";
-import { sendEmblems, sendSettings, sendStatus, type PanelRequest, type Settings } from "./panel.ts";
+import { Intro } from "./intro/intro.ts";
+import { Stage } from "./intro/stage.ts";
+import { sendEmblems, sendPicture, sendSettings, sendStatus, type PanelRequest, type Settings } from "./panel.ts";
 import { createSource } from "./sources/create.ts";
 import { Monitor } from "./state/monitor.ts";
 
-const monitor: Monitor = new Monitor(() => {
-  infobar.refresh();
-  reportStatus();
-});
-const infobar = new InfobarAction(() => monitor.display);
+const stage = new Stage();
+const intro = new Intro(stage, () => infobar.refresh());
+const monitor: Monitor = new Monitor(
+  () => {
+    infobar.refresh();
+    reportStatus();
+  },
+  () => intro.playIfEnabled(),
+);
+const infobar = new InfobarAction(() => intro.display(() => monitor.display));
 let settings: Settings = {};
 let folder: EmblemFolder | null = null;
 
@@ -31,9 +38,15 @@ async function loadEmblems(): Promise<void> {
   sendEmblems(opened);
 }
 
+async function loadIntro(): Promise<void> {
+  const picture = await intro.setSettings(settings.intro ?? {});
+  if (picture !== undefined) sendPicture(picture);
+}
+
 function apply(next: Settings): void {
   const previous = settings;
   settings = next;
+  void loadIntro();
   if (next.emblemFolder !== previous.emblemFolder) void loadEmblems();
   if (next.url !== previous.url || next.token !== previous.token || next.pollSeconds !== previous.pollSeconds) {
     monitor.setSource(createSource(next));
@@ -41,9 +54,9 @@ function apply(next: Settings): void {
 }
 
 streamDeck.actions.registerAction(infobar);
-streamDeck.actions.registerAction(new ButtonAction());
-streamDeck.actions.registerAction(new MicrophoneAction());
-streamDeck.actions.registerAction(new SfxAction(() => settings.obs ?? {}));
+streamDeck.actions.registerAction(new ButtonAction(stage));
+streamDeck.actions.registerAction(new MicrophoneAction(stage));
+streamDeck.actions.registerAction(new SfxAction(stage, () => settings.obs ?? {}));
 streamDeck.settings.onDidReceiveGlobalSettings<Settings>((event) => apply(event.settings));
 streamDeck.ui.onSendToPlugin<PanelRequest>(({ payload }) => {
   switch (payload.type) {
@@ -51,6 +64,7 @@ streamDeck.ui.onSendToPlugin<PanelRequest>(({ payload }) => {
       sendSettings(settings);
       reportStatus();
       sendEmblems(folder);
+      sendPicture(intro.picture);
       break;
     case "save":
       // The connection to OBS belongs to the panel of the SFX keys.
@@ -59,6 +73,9 @@ streamDeck.ui.onSendToPlugin<PanelRequest>(({ payload }) => {
       break;
     case "reload-emblems":
       void loadEmblems();
+      break;
+    case "play-intro":
+      intro.play();
       break;
   }
 });

@@ -7,7 +7,8 @@ import streamDeck, {
   type WillDisappearEvent,
 } from "@elgato/streamdeck";
 import { readPicture } from "../keys/picture.ts";
-import { MicrophoneDisplay } from "../microphone/display.ts";
+import type { Stage } from "../intro/stage.ts";
+import { MicrophoneDisplay, type Key } from "../microphone/display.ts";
 import { readMuted, switchMicrophone, type MicrophoneSettings } from "../microphone/request.ts";
 
 const READ_INTERVAL = 1_000;
@@ -24,12 +25,20 @@ interface Watch {
 /** A key that mutes the microphone through a server, and always shows the state this server gives. */
 export class MicrophoneAction extends SingletonAction<MicrophoneSettings> {
   override readonly manifestId = "com.pooley.rl-stream-deck-neo.microphone";
+  readonly #stage: Stage;
   readonly #watches = new Map<string, Watch>();
   /** Latest call for each key: an earlier one may still be reading its images. */
   readonly #calls = new Map<string, symbol>();
 
+  constructor(stage: Stage) {
+    super();
+    this.#stage = stage;
+  }
+
   override onWillAppear({ action, payload }: WillAppearEvent<MicrophoneSettings>): void {
-    if (action.isKey()) void this.#watch(action, payload.settings);
+    if (!action.isKey()) return;
+    this.#stage.enter(action);
+    void this.#watch(action, payload.settings);
   }
 
   override onDidReceiveSettings({ action, payload }: DidReceiveSettingsEvent<MicrophoneSettings>): void {
@@ -38,6 +47,7 @@ export class MicrophoneAction extends SingletonAction<MicrophoneSettings> {
 
   override onWillDisappear({ action }: WillDisappearEvent<MicrophoneSettings>): void {
     this.#unwatch(action.id);
+    this.#stage.leave(action.id);
   }
 
   override async onKeyDown({ action }: KeyDownEvent<MicrophoneSettings>): Promise<void> {
@@ -76,7 +86,11 @@ export class MicrophoneAction extends SingletonAction<MicrophoneSettings> {
       [settings.openImage, settings.mutedImage, settings.unknownImage].map(async (path) => (await readPicture(path))?.image),
     );
     if (this.#calls.get(action.id) !== call) return;
-    const display = new MicrophoneDisplay(action, { open, muted, unknown });
+    const key: Key = {
+      setImage: (image) => this.#stage.setImage(action, image),
+      setState: (state) => this.#stage.setState(action, state),
+    };
+    const display = new MicrophoneDisplay(key, { open, muted, unknown });
     const watch: Watch = { display, settings, turn: {}, switching: false };
     this.#watches.set(action.id, watch);
     // Until the first answer, the key must not show a state left from the last time.

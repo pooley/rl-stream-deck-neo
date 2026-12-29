@@ -1,6 +1,8 @@
 import streamDeck from "@elgato/streamdeck";
 import type { JsonObject } from "@elgato/utils";
 import type { EmblemFolder } from "./emblems/folder.ts";
+import type { IntroSettings } from "./intro/intro.ts";
+import type { Picture } from "./intro/picture.ts";
 import { RANK_IDS, shortName } from "./protocol/ranks.ts";
 import type { ParseResult } from "./protocol/snapshot.ts";
 import type { ObsSettings } from "./sfx/obs.ts";
@@ -13,12 +15,14 @@ export type Settings = {
   pollSeconds?: number;
   emblemFolder?: string;
   obs?: ObsSettings;
+  intro?: IntroSettings;
 };
 
 export type PanelRequest =
   | { type: "ready" }
   | { type: "save"; settings: Settings }
-  | { type: "reload-emblems" };
+  | { type: "reload-emblems" }
+  | { type: "play-intro" };
 
 /** Everything sent to ui/settings.js. Does nothing when the panel is closed. */
 function send(message: JsonObject): void {
@@ -33,6 +37,10 @@ export function sendStatus(link: Link | "bad-address", result: ParseResult | nul
   const problem = result && !result.ok ? result.message : null;
   const graphHidden = Boolean(result?.ok && result.warnings.includes("history-mismatch"));
   send({ type: "status", link, problem, graphHidden });
+}
+
+export function sendPicture(picture: Picture | null): void {
+  send({ type: "picture", error: picture && !picture.ok ? picture.error : null, frames: picture?.ok ? picture.frames.length : 0 });
 }
 
 export function sendEmblems(folder: EmblemFolder | null): void {

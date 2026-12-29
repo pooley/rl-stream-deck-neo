@@ -39,7 +39,7 @@ The label is the title of the key, in the Stream Deck app. It can differ between
 There are two ways to change the images, separately for off and on:
 
 - In the panel, with the path of an SVG, PNG or JPEG file, 1 MB at most. An SVG needs a `viewBox`. The file is read when the key appears, and stays where it is: an exported profile only holds its path. If it cannot be read, the key uses its usual look. For the off state, the path of a folder plays its images in a loop, 10 per second and 100 at most, sorted by the numbers in their names.
-- In the Stream Deck app, by choosing an icon for the key. It is stored in the profile, can be an animated GIF, and hides the image of the panel.
+- In the Stream Deck app, by choosing an icon for the key. It is stored in the profile, can be an animated GIF, and hides the image of the panel. Such a key does not take part in the [intro](intro.md).
 
 ## Examples
 

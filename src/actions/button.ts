@@ -9,6 +9,7 @@ import streamDeck, {
 import { StatusFeeds } from "../button/feed.ts";
 import { parseProgress, progressImage, type Progress } from "../button/progress.ts";
 import { isOn, pick, sendRequest, type ButtonSettings } from "../button/request.ts";
+import type { Stage } from "../intro/stage.ts";
 import { readFrames, readPicture, withProgress } from "../keys/picture.ts";
 
 const STATUS_INTERVAL = 3_000;
@@ -20,14 +21,22 @@ const FRAME_INTERVAL = 100;
 /** A key that sends a request, and shows an on/off state when it has an address to read it from. */
 export class ButtonAction extends SingletonAction<ButtonSettings> {
   override readonly manifestId = "com.pooley.rl-stream-deck-neo.button";
+  readonly #stage: Stage;
   readonly #feeds = new StatusFeeds(STATUS_INTERVAL);
   /** One entry per visible key that has a state to follow: the function that stops following it. */
   readonly #watches = new Map<string, () => void>();
   /** Latest call for each key: an earlier one may still be reading its images. */
   readonly #calls = new Map<string, symbol>();
 
+  constructor(stage: Stage) {
+    super();
+    this.#stage = stage;
+  }
+
   override onWillAppear({ action, payload }: WillAppearEvent<ButtonSettings>): void {
-    if (action.isKey()) void this.#watch(action, payload.settings);
+    if (!action.isKey()) return;
+    this.#stage.enter(action);
+    void this.#watch(action, payload.settings);
   }
 
   override onDidReceiveSettings({ action, payload }: DidReceiveSettingsEvent<ButtonSettings>): void {
@@ -36,6 +45,7 @@ export class ButtonAction extends SingletonAction<ButtonSettings> {
 
   override onWillDisappear({ action }: WillDisappearEvent<ButtonSettings>): void {
     this.#unwatch(action.id);
+    this.#stage.leave(action.id);
   }
 
   override async onKeyDown({ action, payload }: KeyDownEvent<ButtonSettings>): Promise<void> {
@@ -64,7 +74,7 @@ export class ButtonAction extends SingletonAction<ButtonSettings> {
     const [frames, picture] = await Promise.all([readFrames(settings.offImage), readPicture(settings.onImage)]);
     if (this.#calls.get(action.id) !== call) return;
     // Without a file, back to the icon of the key: a path may have just been removed.
-    void action.setImage(frames[0], { state: 0 });
+    void this.#stage.setImage(action, frames[0], { state: 0 });
     let shown: boolean | undefined;
     let loop: NodeJS.Timeout | undefined;
     if (frames.length > 1) {
@@ -72,11 +82,11 @@ export class ButtonAction extends SingletonAction<ButtonSettings> {
       loop = setInterval(() => {
         // Starts again from the first image each time the key goes off.
         frame = shown ? -1 : (frame + 1) % frames.length;
-        if (!shown) void action.setImage(frames[frame], { state: 0 });
+        if (!shown) void this.#stage.setImage(action, frames[frame], { state: 0 });
       }, FRAME_INTERVAL);
     }
     if (!statusUrl) {
-      void action.setState(0);
+      void this.#stage.setState(action, 0);
       this.#watches.set(action.id, () => clearInterval(loop));
       return;
     }
@@ -87,13 +97,13 @@ export class ButtonAction extends SingletonAction<ButtonSettings> {
     const clear = (): void => {
       clearInterval(timer);
       progress = null;
-      void action.setImage(picture?.image, { state: 1 });
+      void this.#stage.setImage(action, picture?.image, { state: 1 });
     };
     const draw = (): void => {
       if (!progress) return;
       if (Date.now() < progress.endsAt) {
         const now = Date.now();
-        void action.setImage(picture ? withProgress(picture, progress, now) : progressImage(progress, now), { state: 1 });
+        void this.#stage.setImage(action, picture ? withProgress(picture, progress, now) : progressImage(progress, now), { state: 1 });
         return;
       }
       clear();
@@ -115,7 +125,7 @@ export class ButtonAction extends SingletonAction<ButtonSettings> {
     const stop = this.#feeds.listen(statusUrl, (answer) => {
       const on = isOn(answer, settings);
       if (progressField) follow(on ? parseProgress(pick(answer, progressField)) : null);
-      if (on !== shown) void action.setState(on ? 1 : 0);
+      if (on !== shown) void this.#stage.setState(action, on ? 1 : 0);
       shown = on;
     });
     this.#watches.set(action.id, () => {

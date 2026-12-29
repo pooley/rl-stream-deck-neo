@@ -6,6 +6,7 @@ import streamDeck, {
   type WillAppearEvent,
   type WillDisappearEvent,
 } from "@elgato/streamdeck";
+import type { Stage } from "../intro/stage.ts";
 import { readPicture } from "../keys/picture.ts";
 import { draw, listSounds } from "../sfx/folder.ts";
 import { ObsError, type ObsSettings } from "../sfx/obs.ts";
@@ -22,21 +23,24 @@ export type SfxSettings = {
 export class SfxAction extends SingletonAction<SfxSettings> {
   override readonly manifestId = "com.pooley.rl-stream-deck-neo.sfx";
   readonly #player = new Player();
+  readonly #stage: Stage;
   readonly #obs: () => ObsSettings;
   /** Last sound of each folder. */
   readonly #previous = new Map<string, string>();
   /** Latest call for each key: an earlier one may still be reading its images. */
   readonly #calls = new Map<string, symbol>();
 
-  constructor(obs: () => ObsSettings) {
+  constructor(stage: Stage, obs: () => ObsSettings) {
     super();
+    this.#stage = stage;
     this.#obs = obs;
   }
 
   override onWillAppear({ action, payload }: WillAppearEvent<SfxSettings>): void {
     if (!action.isKey()) return;
+    this.#stage.enter(action);
     // In case the key was left lit the last time.
-    void action.setState(0);
+    void this.#stage.setState(action, 0);
     void this.#dress(action, payload.settings);
   }
 
@@ -46,10 +50,11 @@ export class SfxAction extends SingletonAction<SfxSettings> {
 
   override onWillDisappear({ action }: WillDisappearEvent<SfxSettings>): void {
     this.#calls.delete(action.id);
+    this.#stage.leave(action.id);
   }
 
   override async onKeyDown({ action, payload }: KeyDownEvent<SfxSettings>): Promise<void> {
-    const problem = await this.#play(payload.settings, (on) => void action.setState(on ? 1 : 0));
+    const problem = await this.#play(payload.settings, (on) => void this.#stage.setState(action, on ? 1 : 0));
     if (problem) void action.showAlert();
     // The panel may be closed, or open on another key.
     if (streamDeck.ui.action?.id === action.id) {
@@ -63,8 +68,8 @@ export class SfxAction extends SingletonAction<SfxSettings> {
     this.#calls.set(action.id, call);
     const [off, on] = await Promise.all([readPicture(offImage), readPicture(onImage)]);
     if (this.#calls.get(action.id) !== call) return;
-    void action.setImage(off?.image, { state: 0 });
-    void action.setImage(on?.image, { state: 1 });
+    void this.#stage.setImage(action, off?.image, { state: 0 });
+    void this.#stage.setImage(action, on?.image, { state: 1 });
   }
 
   /** @returns the reason of the failure, or `null` */

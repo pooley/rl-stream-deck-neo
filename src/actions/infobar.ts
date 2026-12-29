@@ -59,12 +59,13 @@ export class InfobarAction extends SingletonAction {
     }, MIN_INTERVAL);
   }
 
-  /** Nothing new comes from the provider during an activity or an alert: the animation, then the return to the MMR, are up to us. */
+  /** Nothing new comes from the provider during an activity, an alert or the intro: the animation, then the return to the MMR, are up to us. */
   #followCountdown(): void {
     clearTimeout(this.#countdown);
     const { kind } = this.#getDisplay();
-    if ((kind !== "activity" && kind !== "alert") || [...this.actions].length === 0) return;
-    this.#countdown = setTimeout(() => this.refresh(), (kind === "alert" ? ALERT_FRAME : ACTIVITY_FRAME) - MIN_INTERVAL);
+    if ((kind !== "activity" && kind !== "alert" && kind !== "intro") || [...this.actions].length === 0) return;
+    const frame = kind === "activity" ? ACTIVITY_FRAME : kind === "alert" ? ALERT_FRAME : MIN_INTERVAL;
+    this.#countdown = setTimeout(() => this.refresh(), frame - MIN_INTERVAL);
   }
 
   #feedback(): Feedback {

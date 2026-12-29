@@ -38,6 +38,10 @@ A third action mutes your microphone through a server of yours, and always shows
 
 A fourth action plays a random sound of a folder through OBS, on your stream and in your headphones. See [SFX](docs/sfx.md).
 
+## Intro
+
+When your provider starts, the keys can appear row by row, then the Infobar shows an image of yours. Off by default. See [Intro](docs/intro.md).
+
 ## Rank emblems
 
 The plugin ships no Rocket League artwork. You choose a folder of your own, with one PNG, SVG or JPEG file per rank. See [Rank emblems](docs/emblems.md).

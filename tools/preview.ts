@@ -56,7 +56,7 @@ function display(data: Snapshot, linkLost = false): Display {
 /** An alert in place, over the first state. */
 function alert(data: Partial<Alert> & Pick<Alert, "type">, elapsed = 2_500): Display {
   return {
-    kind: "alert", elapsed, under: display(snapshot("champion_1", 2, "ALT", "3s", gains, 9, 3)) as Exclude<Display, { kind: "alert" }>,
+    kind: "alert", elapsed, under: display(snapshot("champion_1", 2, "ALT", "3s", gains, 9, 3)) as Exclude<Display, { kind: "alert" | "intro" }>,
     alert: { id: "1", user: "Viewer_34", recipient: null, amount: null, currency: null, seconds: 8, ...data },
   };
 }

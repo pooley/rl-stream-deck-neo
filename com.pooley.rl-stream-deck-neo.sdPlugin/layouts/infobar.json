@@ -401,6 +401,12 @@
       "alignment": "center",
       "color": "#ffffff",
       "font": { "size": 12, "weight": 700 }
+    },
+    {
+      "key": "intro",
+      "type": "pixmap",
+      "rect": [0, 0, 232, 50],
+      "zOrder": 48
     }
   ]
 }
