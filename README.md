@@ -1,107 +1,156 @@
-# Rocket League for Stream Deck Neo
+<p align="center">
+  <img src="com.pooley.rl-stream-deck-neo.sdPlugin/imgs/plugin@2x.png" width="112" height="112" alt="Logo du plugin">
+</p>
 
-Shows your Rocket League MMR in the Infobar of the Elgato Stream Deck Neo: rank, division, current MMR, last match, session record and progress graph. Its keys control your own programs, your microphone and your sound effects.
+<h1 align="center">RL for Stream Deck Neo</h1>
 
-![Design preview of the Infobar, enlarged four times](docs/images/infobar-preview.png)
+<p align="center">
+  <strong>Votre MMR Rocket League sur l'Infobar du Stream Deck Neo</strong>
+</p>
 
-*Preview with made-up data and the fallback emblem. The font on the device will differ.*
+<p align="center">
+  <strong>Français</strong> • <a href="README.en.md">English</a>
+</p>
 
-## Status
+<p align="center">
+  Rang, division, MMR et courbe de la session, d'un coup d'œil pendant que vous jouez. Et des touches pour piloter vos
+  propres programmes, votre micro et vos sons.
+</p>
 
-Version 0.1, used on a real Neo with Stream Deck 8.0 on Windows. It has not been tried on macOS.
+<p align="center">
+  <a href="#ce-quil-faut"><img src="https://img.shields.io/badge/Windows-test%C3%A9-2FD07A?labelColor=1C1C22" alt="Windows : testé"></a>
+  <a href="#ce-quil-faut"><img src="https://img.shields.io/badge/macOS-pas%20test%C3%A9-FFB224?labelColor=1C1C22" alt="macOS : pas encore testé"></a>
+  <a href="#ce-quil-faut"><img src="https://img.shields.io/badge/Stream%20Deck-7.6%2B-2FD07A?labelColor=1C1C22" alt="Stream Deck 7.6 ou plus récent"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licence-MIT-2FD07A?labelColor=1C1C22" alt="Licence MIT"></a>
+  <a href="https://streamelements.com/pooley45/tip"><img src="https://img.shields.io/badge/%E2%99%A5-soutenir%20le%20projet-2FD07A?labelColor=1C1C22" alt="Soutenir le projet"></a>
+</p>
 
-## How it works
+<p align="center">
+  <a href="../../releases/latest"><strong>Télécharger</strong></a> •
+  <a href="#installer">Installer</a> •
+  <a href="#linfobar">L'Infobar</a> •
+  <a href="#les-touches">Les touches</a> •
+  <a href="#brancher-vos-données">Brancher vos données</a> •
+  <a href="../../issues/new">Signaler un bug</a>
+</p>
 
-The plugin never fetches your MMR. It connects to a data provider that you run, and displays what the provider sends. Any program can be a provider, in any language, as long as it sends messages in the [`rl-mmr` format](docs/protocol.md). The [demo provider](examples/provider.ts) is a short example to copy.
+<p align="center">
+  <img src="docs/images/infobar-preview.png" width="720" alt="Aperçu de l'Infobar dans trois sessions, agrandi quatre fois">
+</p>
 
-## Requirements
+- **Tout le classement en un regard** : rang, division, MMR, dernier match, victoires, défaites et courbe de la session.
+- **Des alertes de stream** et des effets minutés, qui prennent la place du MMR le temps qu'il faut.
+- **Trois types de touches** : une requête vers votre programme, la coupure du micro, un son au hasard.
+- **Vos images partout** : emblèmes de rang, touches et intro de démarrage.
 
-- A Stream Deck Neo for the Infobar. The button works on any Stream Deck with keys, Stream Deck Mobile included
-- Stream Deck 7.6 or later, the first version that opens the Infobar to plugins
+*Aperçus dessinés avec des données inventées et l'emblème de secours. La police de l'appareil est un peu différente.*
 
-## Install
+> [!IMPORTANT]
+> Le plugin affiche votre MMR, il ne va pas le chercher. Il lui faut un fournisseur : un programme à vous qui envoie les
+> données, dans n'importe quel langage. Une démo est incluse pour essayer tout de suite.
 
-There is no download yet: build the plugin from its source, with Node.js 24 or later.
+## Ce qu'il faut
+
+- Un Stream Deck Neo pour l'Infobar. Les touches marchent aussi sur les autres modèles et sur Stream Deck Mobile.
+- L'application Stream Deck 7.6 ou plus récente.
+- Windows 10 ou plus récent. Le plugin est utilisé sur un vrai Neo avec Stream Deck 8.0 sous Windows ; il est prévu pour
+  macOS 13, mais n'y a pas encore été essayé.
+
+## Installer
+
+1. Téléchargez `com.pooley.rl-stream-deck-neo.streamDeckPlugin` sur la page [Releases](../../releases/latest).
+2. Ouvrez-le : l'application Stream Deck installe le plugin.
+3. Glissez l'action **MMR** sur l'Infobar, puis entrez l'adresse de votre fournisseur dans ses réglages.
+
+Le panneau est en français ou en anglais, selon la langue de l'application. Tous les réglages :
+**[docs/configuration.md](docs/configuration.md)**. Les guides détaillés sont en anglais.
+
+### Essayer sans fournisseur
+
+Avec Node.js 24 ou plus récent, dans le dossier du dépôt :
 
 ```sh
 npm install
-npm run pack
+npm run example
 ```
 
-Then open `dist/com.pooley.rl-stream-deck-neo.streamDeckPlugin`: the Stream Deck app installs it.
+Entrez ensuite `ws://127.0.0.1:8765` comme adresse. La démo simule une session, avec quelques alertes et un effet de voix.
 
-To try it without a provider of your own:
+## L'Infobar
 
-1. Run `npm run example`, which simulates a session with a few alerts.
-2. In the Stream Deck app, drag the **MMR** action to the Infobar.
-3. In its settings, enter `ws://127.0.0.1:8765` as the provider address.
+Le MMR reste affiché en permanence. Votre fournisseur peut aussi annoncer des alertes de stream (follow, sub, sub offert,
+don, bits, raid) et une activité minutée, comme un effet de voix. Elles s'affichent à la place du MMR, qui revient tout seul.
 
-## Configuration
+<p align="center">
+  <img src="docs/images/infobar-events.png" width="720" alt="Un effet de voix, un raid, un don et des subs offerts sur l'Infobar">
+</p>
 
-Everything about the Infobar is set from the panel of the action in the Stream Deck app. See [Configuration](docs/configuration.md).
+Si la connexion se perd, l'affichage s'atténue au lieu de montrer un vieux MMR comme s'il était à jour.
 
-## Infobar alerts and activities
+**Emblèmes de rang.** Le plugin ne contient aucun visuel de Rocket League. Vous choisissez votre dossier, avec un fichier
+par rang ; sans lui, un emblème simple est dessiné. Noms des fichiers : **[docs/emblems.md](docs/emblems.md)**.
 
-A provider can also announce stream alerts, and something that lasts a known time, such as a voice effect. They take the place of the MMR, then it comes back. See [the protocol](docs/protocol.md#activity).
+**Intro.** Au démarrage du fournisseur, les touches peuvent apparaître rangée par rangée, puis votre image s'affiche sur
+l'Infobar. Désactivée par défaut : **[docs/intro.md](docs/intro.md)**.
 
-![An activity, a raid, a tip and gifted subs](docs/images/infobar-events.png)
+## Les touches
 
-## Keys
+![Les touches telles que le plugin les dessine](docs/images/keys.png)
 
-![The keys as drawn by the plugin](docs/images/keys.png)
-
-You can replace every image with your own.
-
-### Request Button
-
-Sends an HTTP request to a program of yours, and can show whether it is on or off and the time left. See [Request button](docs/button.md).
-
-### Microphone
-
-Mutes your microphone through a server of yours, and always shows its real state. See [Microphone](docs/microphone.md).
-
-### SFX
-
-Plays a random sound of a folder through OBS, on your stream and in your headphones. See [SFX](docs/sfx.md).
-
-## Intro
-
-When your provider starts, the keys can appear row by row, then the Infobar shows an image of yours. Off by default. See [Intro](docs/intro.md).
-
-## Rank emblems
-
-The plugin ships no Rocket League artwork. You choose a folder of your own, with one PNG, SVG or JPEG file per rank. See [Rank emblems](docs/emblems.md).
-
-## Development
-
-`npm run check` runs the type checker, builds the plugin, runs the tests and validates the package with the Elgato tools. `npm run preview -- "path/to/emblems"` draws every state of the Infobar in `dist/preview.html`; the folder is optional.
-
-To work in the Stream Deck app, build the plugin, run `npx streamdeck dev` and `npx streamdeck link com.pooley.rl-stream-deck-neo.sdPlugin` once, restart the app, then keep `npm run watch` running: it rebuilds and restarts the plugin when the code or the manifest changes. Without the developer mode turned on by the first command, the app ignores the restarts.
-
-| Folder | Content |
+| Touche | Ce qu'elle fait |
 |---|---|
-| `protocol/v1/` | JSON schema, valid and invalid examples |
-| `src/protocol/` | Validation used by the plugin |
-| `src/render/` | From a snapshot to the values of the Infobar layout |
-| `src/emblems/` | Reading of the emblem folder |
-| `com.pooley.rl-stream-deck-neo.sdPlugin/` | What gets installed |
-| `src/sources/` | Connections to a provider |
-| `src/keys/` | Images chosen for the keys |
-| `src/button/` | Requests sent by the button |
-| `src/microphone/` | Requests, drawing and transitions of the microphone key |
-| `src/sfx/` | Choice of a sound and playback through OBS |
-| `src/state/` | What to display, depending on the data and the connection |
-| `src/actions/` | The only code tied to the Stream Deck SDK, with `src/plugin.ts` |
-| `src/intro/` | Fade of the keys and images of the intro |
-| `examples/` | Demo provider, and a switch for the Request Button |
-| `tools/` | Preview, images and leveling of the sounds |
-| `test/` | Tests |
-| `docs/` | Documentation |
+| [Request Button](docs/button.md) | envoie une requête HTTP à votre programme ; peut montrer s'il est allumé et le temps restant |
+| [Microphone](docs/microphone.md) | coupe votre micro par votre propre serveur, et montre toujours son état réel |
+| [SFX](docs/sfx.md) | joue un son au hasard d'un dossier avec OBS, dans le stream et dans votre casque |
 
-## License
+Chaque image peut être remplacée par la vôtre. Le plugin ne contient aucun son.
 
-[MIT](LICENSE). The microphone icon is adapted from [Tabler Icons](https://tabler.io/icons) (MIT), and the names on that key are drawn with Montserrat (SIL Open Font License).
+## Brancher vos données
 
----
+Un fournisseur envoie un message JSON, par WebSocket ou par HTTP :
 
-This project is not affiliated with Psyonix, Epic Games or Elgato.
+```json
+{
+  "protocol": "rl-mmr",
+  "version": "1.2",
+  "account": "MAIN",
+  "playlist": "2s",
+  "rank": { "id": "diamond_2", "division": 3 },
+  "mmr": 1131,
+  "session": { "delta": 7, "lastDelta": 4, "wins": 8, "losses": 7, "history": [1124, 1130, 1127, 1131] }
+}
+```
+
+- Le format complet : **[docs/protocol.md](docs/protocol.md)**.
+- Un fournisseur court, à copier : **[examples/provider.ts](examples/provider.ts)**.
+- Un schéma JSON et des exemples pour vérifier vos messages : **[protocol/v1/](protocol/v1/)**.
+
+## Vos retours
+
+Une idée, un bug, un fournisseur à partager, un essai sous macOS ? [Ouvrez une issue](../../issues/new).
+
+## Soutenir le projet
+
+Ce plugin est gratuit. S'il vous est utile, vous pouvez faire un don libre, jamais obligatoire :
+**[♥ Soutenir le développement](https://streamelements.com/pooley45/tip)**
+
+## Développement
+
+Avec Node.js 24 ou plus récent :
+
+| Commande | Ce qu'elle fait |
+|---|---|
+| `npm run check` | vérifie les types, compile, lance les tests et valide le plugin avec l'outil d'Elgato |
+| `npm run pack` | crée le fichier à installer dans `dist/` |
+| `npm run preview` | dessine tous les états de l'Infobar dans `dist/preview.html` |
+| `npm run watch` | recompile et relance le plugin à chaque changement |
+
+L'architecture, le contenu des dossiers et le travail dans l'application sont décrits dans
+**[docs/development.md](docs/development.md)**.
+
+## Licence
+
+[MIT](LICENSE). L'icône du micro est adaptée de [Tabler Icons](https://tabler.io/icons) (MIT), et les noms sur cette touche
+sont dessinés avec Montserrat (SIL Open Font License).
+
+Projet indépendant, sans lien avec Psyonix, Epic Games ou Elgato.
