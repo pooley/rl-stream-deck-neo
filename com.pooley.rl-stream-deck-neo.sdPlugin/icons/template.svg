@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="144" height="144" viewBox="0 0 96 96">
+  <!-- Background: #000000 when off, one flat colour when on -->
+  <rect width="96" height="96" fill="#000000"/>
+  <!-- Icon: paste paths drawn on a 24 x 24 grid. Stroke: #E4E4EA when off, #0B0B0F when on -->
+  <g transform="translate(27.7 22.1) scale(1.69)" fill="none" stroke="#E4E4EA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M4 12h16"/>
+  </g>
+  <!-- Name: opacity .72 when off, .88 when on. Convert the text to outlines before you export -->
+  <text x="48.3" y="76" text-anchor="middle" fill="#E4E4EA" fill-opacity=".72" font-family="Montserrat" font-weight="700" font-size="8.2" letter-spacing=".6">NAME</text>
+</svg>

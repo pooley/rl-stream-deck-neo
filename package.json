@@ -15,7 +15,7 @@
     "validate": "streamdeck validate com.pooley.rl-stream-deck-neo.sdPlugin",
     "pretest": "npm run build",
     "test": "node --test \"test/**/*.test.ts\"",
-    "pack": "npm run build && streamdeck pack com.pooley.rl-stream-deck-neo.sdPlugin --output dist --force",
+    "pack": "npm run build && streamdeck pack com.pooley.rl-stream-deck-neo.sdPlugin --output dist --force && node tools/example-profile.ts",
     "check": "npm run typecheck && npm test && npm run validate",
     "preview": "node tools/preview.ts",
     "example": "node examples/provider.ts"
