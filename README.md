@@ -18,6 +18,8 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/pooley/rl-stream-deck-neo/releases/latest"><img src="https://img.shields.io/github/v/release/pooley/rl-stream-deck-neo?label=version&labelColor=1C1C22&color=2FD07A" alt="Dernière version"></a>
+  <a href="https://github.com/pooley/rl-stream-deck-neo/releases"><img src="https://img.shields.io/github/downloads/pooley/rl-stream-deck-neo/total?label=t%C3%A9l%C3%A9chargements&labelColor=1C1C22&color=2FD07A" alt="Téléchargements"></a>
   <a href="#ce-quil-faut"><img src="https://img.shields.io/badge/Windows-test%C3%A9-2FD07A?labelColor=1C1C22" alt="Windows : testé"></a>
   <a href="#ce-quil-faut"><img src="https://img.shields.io/badge/macOS-pas%20test%C3%A9-FFB224?labelColor=1C1C22" alt="macOS : pas encore testé"></a>
   <a href="#ce-quil-faut"><img src="https://img.shields.io/badge/Stream%20Deck-7.6%2B-2FD07A?labelColor=1C1C22" alt="Stream Deck 7.6 ou plus récent"></a>
