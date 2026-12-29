@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { extname } from "node:path";
 import { elapsed, type Progress } from "../button/progress.ts";
 import { openPicture } from "../intro/picture.ts";
+import { shrinkBackground } from "./shrink.ts";
 
 const MAX_SIZE = 1_000_000;
 const PHOTO_TYPES: Record<string, string> = { ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg" };
@@ -51,8 +52,10 @@ function viewBox(svg: string): number[] | null {
   return box?.length === 4 && box.every(Number.isFinite) && box[2]! > 0 && box[3]! > 0 ? box : null;
 }
 
-/** The image with a dark bar at the bottom, that fills up. */
+/** A flat SVG icon loses its background as the time goes. Over any other image, a dark bar at the bottom fills up. */
 export function withProgress({ svg, image }: Picture, progress: Progress, now: number): string {
+  const shrunk = shrinkBackground(svg, 1 - elapsed(progress, now));
+  if (shrunk) return toDataUri(shrunk);
   const box = viewBox(svg);
   if (!box) return image;
   const [left, top, width, height] = box as [number, number, number, number];

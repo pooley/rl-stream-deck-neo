@@ -7,6 +7,7 @@ import { createServer, type RequestListener } from "node:http";
 import type { AddressInfo } from "node:net";
 import { test, type TestContext } from "node:test";
 import { readPicture, withProgress, type Picture } from "../src/keys/picture.ts";
+import { shrinkBackground } from "../src/keys/shrink.ts";
 import { parseProgress, progressImage } from "../src/button/progress.ts";
 import { isOn, readAnswer, sendRequest } from "../src/button/request.ts";
 
@@ -100,7 +101,7 @@ test("reads the images chosen for a key, and draws the bar over them", async (t)
     await writeFile(join(folder, name), content);
     return readPicture(join(folder, name));
   };
-  const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><rect width="96" height="96"/></svg>';
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><circle r="96"/></svg>';
   const picture = await file("on.svg", svg + "\n");
   assert.ok(picture);
   assert.equal(decodeURIComponent(picture.image), `data:image/svg+xml,${svg}`);
@@ -116,4 +117,25 @@ test("reads the images chosen for a key, and draws the bar over them", async (t)
   assert.equal(photo.image, "data:image/png;base64,cGhvdG8=");
   assert.match(draw(photo), /<image [^>]*base64,cGhvdG8="\/><rect x="18"/);
   assert.match(draw(picture), /<rect x="12" y="86\.9\d*" width="72\.00".*width="18\.00" height="4" rx="2".*<\/svg>$/);
+});
+
+test("shrinks the background of a flat icon, with the limit in the units of each shape", () => {
+  const icon = (shapes: string) => `<svg viewBox="0 0 96 96"><rect width="96" height="96" fill="#2DD4E8"/>${shapes}</svg>`;
+  const moved = icon('<g transform="translate(28 22) scale(2)" fill="none" stroke="#0B0B0F"><path d="M1 1h9"/><g transform="translate(-2) scale(.5)" fill="#0B0B0F"><path d="M2 2h9"/></g></g><path fill="#0B0B0F" d="M3 3h9"/>');
+  const half = shrinkBackground(moved, 0.5);
+  assert.ok(half);
+  assert.match(half, /<rect x="0" y="0" height="96" width="96" fill="#000000"\/><rect x="0" y="0" height="96" width="48" fill="#2DD4E8"\/>/);
+  const limitOf = (shape: RegExp) => {
+    const id = shape.exec(half)?.[1];
+    return Number(new RegExp(`id="${id}"[^>]* x2="([^"]+)"`).exec(half)?.[1]);
+  };
+  assert.equal(limitOf(/stroke="url\(#(\w+)\)"><path d="M1/), 10);
+  assert.equal(limitOf(/fill="url\(#(\w+)\)" stroke="[^"]+"><path d="M2/), 24);
+  assert.equal(limitOf(/<path d="M3 3h9" fill="url\(#(\w+)\)"/), 48);
+  assert.match(shrinkBackground(moved, 0) ?? "", /width="0" fill="#2DD4E8"/);
+
+  for (const shapes of ['<path transform="rotate(9)" d="M0 0"/>', '<path style="fill:red" d="M0 0"/>', '<path fill="red" d="M0 0"/>', "<style/>"]) {
+    assert.equal(shrinkBackground(icon(shapes), 0.5), null);
+  }
+  assert.equal(shrinkBackground('<svg viewBox="0 0 96 96"><rect width="50" height="96" fill="#2DD4E8"/></svg>', 0.5), null);
 });

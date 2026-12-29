@@ -30,7 +30,10 @@ The bar shows only while the key is on. Send `null` when there is nothing to cou
 
 The Stream Deck app gives priority to an icon you chose yourself, so the bar does not appear on a key with a custom "on" icon. The title stays visible in both cases.
 
-To keep your own image with the bar, set it in **Image when on** instead. The bar is dark and drawn at the very bottom, without the seconds, so choose a light image.
+To keep your own image, set it in **Image when on** instead. The seconds are not shown, and the progress depends on the file:
+
+- An SVG icon on a plain background: the color of the background shrinks to the left, and leaves a light icon on black. The background must be the first shape, a `<rect>` as large as the `viewBox`. The other shapes take their colors, such as `#0B0B0F`, from `fill` and `stroke`, and are only moved or resized.
+- Any other image: a dark bar fills up at the very bottom, so choose a light image.
 
 ## Look
 

@@ -12,7 +12,7 @@ const TEXTS = {
     offImage: "Image when off (optional)",
     onImage: "Image when on (optional)",
     pickImage: "Choose…",
-    imageHelp: "SVG, PNG or JPEG. For the off state, a folder of images is played in a loop. The bar is drawn over the on image. Leave the icons of the key unchanged in the app, or they hide these. The label is the title of the key, above.",
+    imageHelp: "SVG, PNG or JPEG. For the off state, a folder of images is played in a loop. The progress is drawn with the on image. Leave the icons of the key unchanged in the app, or they hide these. The label is the title of the key, above.",
     noSecret: "These settings are part of the profiles you export: do not put a password or a token here.",
     sent: "Last press: OK",
     reasons: {
@@ -35,7 +35,7 @@ const TEXTS = {
     offImage: "Image pour l’état OFF (facultatif)",
     onImage: "Image pour l’état ON (facultatif)",
     pickImage: "Choisir…",
-    imageHelp: "SVG, PNG ou JPEG. Pour l’état OFF, un dossier d’images est joué en boucle. La barre est dessinée sur l’image ON. Ne choisis pas d’icône dans l’application : elle cacherait celle-ci. Le libellé est le titre de la touche, plus haut.",
+    imageHelp: "SVG, PNG ou JPEG. Pour l’état OFF, un dossier d’images est joué en boucle. La progression est dessinée avec l’image ON. Ne choisis pas d’icône dans l’application : elle cacherait celle-ci. Le libellé est le titre de la touche, plus haut.",
     noSecret: "Ces réglages font partie des profils que tu exportes : n’y mets ni mot de passe ni jeton.",
     sent: "Dernier appui : OK",
     reasons: {
