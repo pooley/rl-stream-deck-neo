@@ -18,9 +18,13 @@ The key shows a check mark when the request succeeds and a warning sign when it 
 
 Keys that share a state address share its readings: eight keys on one address send one request every 3 seconds, and pressing one updates them all.
 
-## Progress bar
+## Progress
 
-When something lasts a known time, the key can show the seconds left and a bar. The progress field must lead to the start and the end, in milliseconds since 1970 (`Date.now()` in JavaScript):
+When something lasts a known time, the key can show the seconds left and a bar, or your own image whose background shrinks.
+
+![The seconds and the bar, then an icon whose background shrinks](images/progress.png)
+
+The progress field must lead to the start and the end, in milliseconds since 1970 (`Date.now()` in JavaScript):
 
 ```json
 { "enabled": true, "timer": { "startedAt": 1767225600000, "endsAt": 1767225660000 } }

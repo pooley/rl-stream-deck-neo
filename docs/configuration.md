@@ -14,6 +14,6 @@ The panel shows the state of the connection, the reason why a message was refuse
 
 The token is stored in the global settings of the plugin, which are not part of the profiles you export. Prefer `wss://` or `https://` when the provider is not on your computer: otherwise the token travels in clear text.
 
-To try the plugin without a provider of your own, run `npm run example` and use `ws://127.0.0.1:8765`.
+To try the plugin without a provider of your own, run `npm run example` and use `ws://127.0.0.1:8765`, or `http://127.0.0.1:8765` to try the HTTP connection.
 
 The panel and the Infobar messages are in English or French, following the language of the Stream Deck app.

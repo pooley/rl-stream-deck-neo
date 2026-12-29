@@ -16,9 +16,15 @@
       "Tooltip": "Rank, MMR and session progress",
       "Icon": "imgs/mmr",
       "PropertyInspectorPath": "ui/settings.html",
-      "Controllers": ["Neo"],
+      "Controllers": [
+        "Neo"
+      ],
       "UserTitleEnabled": false,
-      "States": [{ "Image": "imgs/mmr" }]
+      "States": [
+        {
+          "Image": "imgs/mmr"
+        }
+      ]
     },
     {
       "UUID": "com.pooley.rl-stream-deck-neo.button",
@@ -26,12 +32,20 @@
       "Tooltip": "Sends a request to your own system, and can show an on/off state",
       "Icon": "imgs/button",
       "PropertyInspectorPath": "ui/button.html",
-      "Controllers": ["Keypad"],
+      "Controllers": [
+        "Keypad"
+      ],
       "DisableAutomaticStates": true,
       "SupportedInMultiActions": false,
       "States": [
-        { "Name": "Off", "Image": "imgs/button-off" },
-        { "Name": "On", "Image": "imgs/button-on" }
+        {
+          "Name": "Off",
+          "Image": "imgs/button-off"
+        },
+        {
+          "Name": "On",
+          "Image": "imgs/button-on"
+        }
       ]
     },
     {
@@ -40,12 +54,20 @@
       "Tooltip": "Mutes the microphone through your own server, and shows its real state",
       "Icon": "imgs/microphone",
       "PropertyInspectorPath": "ui/microphone.html",
-      "Controllers": ["Keypad"],
+      "Controllers": [
+        "Keypad"
+      ],
       "DisableAutomaticStates": true,
       "SupportedInMultiActions": false,
       "States": [
-        { "Name": "On", "Image": "imgs/microphone-open" },
-        { "Name": "Muted", "Image": "imgs/microphone-muted" }
+        {
+          "Name": "On",
+          "Image": "imgs/microphone-open"
+        },
+        {
+          "Name": "Muted",
+          "Image": "imgs/microphone-muted"
+        }
       ]
     },
     {
@@ -54,20 +76,38 @@
       "Tooltip": "Plays a random sound of a folder through OBS",
       "Icon": "imgs/sfx",
       "PropertyInspectorPath": "ui/sfx.html",
-      "Controllers": ["Keypad"],
+      "Controllers": [
+        "Keypad"
+      ],
       "DisableAutomaticStates": true,
       "SupportedInMultiActions": false,
       "States": [
-        { "Name": "Ready", "Image": "imgs/sfx-off" },
-        { "Name": "Playing", "Image": "imgs/sfx-on" }
+        {
+          "Name": "Ready",
+          "Image": "imgs/sfx-off"
+        },
+        {
+          "Name": "Playing",
+          "Image": "imgs/sfx-on"
+        }
       ]
     }
   ],
   "OS": [
-    { "Platform": "windows", "MinimumVersion": "10" },
-    { "Platform": "mac", "MinimumVersion": "13" }
+    {
+      "Platform": "windows",
+      "MinimumVersion": "10"
+    },
+    {
+      "Platform": "mac",
+      "MinimumVersion": "13"
+    }
   ],
-  "Nodejs": { "Version": "24" },
+  "Nodejs": {
+    "Version": "24"
+  },
   "SDKVersion": 3,
-  "Software": { "MinimumVersion": "7.6" }
+  "Software": {
+    "MinimumVersion": "7.6"
+  }
 }

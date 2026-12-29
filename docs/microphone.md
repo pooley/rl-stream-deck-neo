@@ -10,6 +10,8 @@ The plugin does not touch the audio devices. It talks to a server that you run, 
 | Red, MIC MUTED | The microphone is muted |
 | Black, NO MIC | The real state is not known: no microphone, no answer or no address |
 
+![On, muted and not known](images/microphone.png)
+
 ## What the server must do
 
 A single address, set in the panel of the key:
@@ -26,7 +28,7 @@ A single address, set in the panel of the key:
 
 ## Images
 
-The panel takes the path of an image for each state: on, muted, and no microphone. Your images replace the animations and the names written on the key. For your own label, use the title of the key in the Stream Deck app.
+The panel takes the path of an image for each state: on, muted, and no microphone. Your images replace those of the plugin, with the names written on them, and the short transition between on and muted. For your own label, use the title of the key in the Stream Deck app.
 
 You can also choose icons in the Stream Deck app, for on and muted. They hide the images of the panel, and those of the plugin. See [the look of the request button](button.md#look).
 

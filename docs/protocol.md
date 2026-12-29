@@ -5,7 +5,7 @@ A provider sends one kind of message: a complete snapshot of what the Infobar mu
 ```json
 {
   "protocol": "rl-mmr",
-  "version": "1.0",
+  "version": "1.2",
   "updatedAt": "2026-01-31T18:30:00Z",
   "stale": false,
   "account": "MAIN",
@@ -119,7 +119,7 @@ Keep an alert in your messages for about 30 seconds, so that a plugin that reads
 
 A WebSocket message can be 64 KB at most. A token, if you use one, arrives in the `Authorization: Bearer` header.
 
-See [`examples/provider.ts`](../examples/provider.ts) for a minimal provider.
+See [`examples/provider.ts`](../examples/provider.ts) for a minimal provider, over WebSocket and HTTP.
 
 If your provider listens on your computer, refuse WebSocket connections that carry an `Origin` header you do not know. Otherwise any website you visit could read your data. The plugin does not send this header.
 

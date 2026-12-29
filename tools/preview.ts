@@ -73,7 +73,7 @@ const states: Record<string, Display> = {
   "Unknown MMR": display({ ...snapshot("unranked", null, "ALT", "1s", [0], 2, 1), mmr: null }),
   "Activity": {
     kind: "activity", timeLeft: 38_000, frame: 3, rank: "champion_1",
-    activity: { label: "VIEWER_34", title: "Points / Voice effect", detail: "STREAMER → Centurion de chrome", color: "#FD33CA", startedAt: 0, endsAt: 60_000 },
+    activity: { label: "VIEWER_34", title: "Points / Voice effect", detail: "STREAMER → Robot voice", color: "#FD33CA", startedAt: 0, endsAt: 60_000 },
   },
   "Activity, long name": {
     kind: "activity", timeLeft: 38_000, frame: 3, rank: "champion_1",
