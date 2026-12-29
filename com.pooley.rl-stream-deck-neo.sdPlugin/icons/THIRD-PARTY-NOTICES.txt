@@ -5,9 +5,10 @@ Icon pack for Stream Deck: third-party notices
    The pictograms come from this set and were placed on coloured keys, with
    these exceptions:
    - Drawn for this pack: open-net, applause, droid, visor, rover,
-     walkie-talkie, demon, play-pause.
+     walkie-talkie, demon, play-pause, clip, capture, video.
    - Adapted from Tabler icons: brb ("coffee" without its liquid line),
-     volume-up and volume-down ("volume-3" with a plus or a minus).
+     volume-up and volume-down ("volume-3" with a plus or a minus),
+     quick-clip ("video" with a bolt).
 
    MIT License
    
