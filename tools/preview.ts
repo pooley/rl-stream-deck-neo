@@ -98,7 +98,7 @@ const states: Record<string, Display> = {
   "Alert, resub": alert({ type: "sub", amount: 12 }),
   "Alert, gifted sub": alert({ type: "gift", recipient: "SmallCar" }),
   "Alert, gifted subs": alert({ type: "gift", amount: 5 }),
-  "Alert, tip": alert({ type: "tip", amount: 12.5, currency: "€" }),
+  "Alert, tip": alert({ type: "tip", amount: 12.5, currency: "$" }),
   "Alert, cheer": alert({ type: "cheer", amount: 500 }),
   "Alert, longest name": alert({ type: "follow", user: "A_Very_Long_Viewer_Name_1" }),
   "Alert, longest name and number": alert({ type: "raid", user: "A_Very_Long_Viewer_Name_1", amount: 1250 }),
