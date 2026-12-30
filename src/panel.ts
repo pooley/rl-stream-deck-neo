@@ -20,6 +20,9 @@ export type Settings = {
   /** Everything on one page, or the MMR then the session for a moment after each match. The latter by default. */
   view?: "condensed" | "spread";
   sessionSeconds?: number;
+  /** Both take the place of what the provider sends, in the activities. */
+  streamerName?: string;
+  pointsName?: string;
   obs?: ObsSettings;
   intro?: IntroSettings;
 };

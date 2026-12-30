@@ -1,6 +1,6 @@
 import type { Emblem } from "../emblems/folder.ts";
 import type { RankId } from "../protocol/ranks.ts";
-import { hasConsistentHistory, parseSnapshot, type Alert, type ParseResult, type Snapshot } from "../protocol/snapshot.ts";
+import { hasConsistentHistory, parseSnapshot, type Alert, type Activity, type ParseResult, type Snapshot } from "../protocol/snapshot.ts";
 import type { Display } from "../render/feedback.ts";
 import type { Source, SourceProblem } from "../sources/source.ts";
 
@@ -19,6 +19,21 @@ type UsualDisplay = Extract<Display, { kind: "activity" | "snapshot" }>;
 const MIN_OFFLINE = 5_000;
 
 export type Link = "none" | "connecting" | "connected" | "lost";
+
+/** Names chosen in the settings, for the activities. */
+export interface Names {
+  streamer?: string;
+  points?: string;
+}
+
+/** "Points / Voice effect" and "STREAMER → Robot voice": what comes first is replaced, other texts stay as they are. */
+export function withNames(activity: Activity, { streamer, points }: Names): Activity {
+  const rename = (text: string | null, separator: string, name = ""): string | null => {
+    const end = text?.indexOf(separator) ?? -1;
+    return name.trim() && end > 0 ? name.trim() + text!.slice(end) : text;
+  };
+  return { ...activity, title: rename(activity.title, " / ", points), detail: rename(activity.detail, " → ", streamer) };
+}
 
 /** One more value in the history of the session. */
 function isNewMatch(before: Snapshot, after: Snapshot): boolean {
@@ -49,6 +64,7 @@ export class Monitor {
   #waiting: Alert[] = [];
   #alert: { alert: Alert; startedAt: number } | null = null;
   #sessionTime = SESSION_SECONDS * 1000;
+  #names: Names = {};
   /** When the session shows, after the last match. */
   #sessionAt: number | null = null;
 
@@ -82,6 +98,11 @@ export class Monitor {
   setView(sessionSeconds: number): void {
     this.#sessionTime = sessionSeconds * 1000;
     if (sessionSeconds === 0) this.#sessionAt = null;
+    this.#onChange();
+  }
+
+  setNames(names: Names): void {
+    this.#names = names;
     this.#onChange();
   }
 
@@ -163,7 +184,7 @@ export class Monitor {
     if (activity && activity.endsAt > now) {
       return {
         kind: "activity",
-        activity,
+        activity: withNames(activity, this.#names),
         // Limited to the full duration, for a provider whose clock is a little ahead.
         timeLeft: Math.min(activity.endsAt - now, activity.endsAt - activity.startedAt),
         frame: Math.floor(now / ACTIVITY_FRAME),

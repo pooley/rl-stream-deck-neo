@@ -81,6 +81,23 @@ test("shows an activity until it ends, then the MMR again", (t) => {
   assert.equal(shown().snapshot.mmr, 1131);
 });
 
+test("puts the names of the settings in an activity, and leaves the rest as sent", () => {
+  const { monitor, listener } = setup();
+  const message = JSON.parse(example("valid/activity"));
+  message.activity.endsAt = new Date(Date.now() + 60_000).toISOString();
+  const texts = (title: string | null, detail: string | null) => {
+    listener.onMessage(JSON.stringify({ ...message, activity: { ...message.activity, title, detail } }));
+    assert.ok(monitor.display.kind === "activity");
+    return [monitor.display.activity.title, monitor.display.activity.detail];
+  };
+  assert.deepEqual(texts("Points / Effet de voix", "STREAMER → Robot"), ["Points / Effet de voix", "STREAMER → Robot"]);
+  monitor.setNames({ streamer: "Éloïse", points: " Pépites " });
+  assert.deepEqual(texts("Points / Effet de voix", "STREAMER → A → B"), ["Pépites / Effet de voix", "Éloïse → A → B"]);
+  assert.deepEqual(texts("Voice effect", null), ["Voice effect", null]);
+  monitor.setNames({ streamer: "Alex", points: "  " });
+  assert.deepEqual(texts("Points / Effet de voix", "STREAMER → Robot"), ["Points / Effet de voix", "Alex → Robot"]);
+});
+
 test("a message without the activity brings the MMR back at once", () => {
   const { listener, shown, monitor } = setup();
   const message = JSON.parse(example("valid/activity"));

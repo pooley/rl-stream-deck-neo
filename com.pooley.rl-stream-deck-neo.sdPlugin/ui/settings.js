@@ -43,6 +43,9 @@ const TEXTS = {
     viewCondensed: "Condensed (one page)",
     viewHelp: "Spread out: the MMR, then the graph of the session for a moment after each match. Condensed: everything on one page.",
     session: "Show the session for (seconds, 3 at least)",
+    streamerName: "Your streamer name (optional)",
+    pointsName: "Name of your channel points (optional)",
+    namesHelp: "For the voice effects in the Infobar. Leave them empty to keep the names your provider sends.",
     intro: "Play an intro when the provider starts",
     introHelp: "The keys of this plugin appear one row after the other. Keys whose image was chosen in the Stream Deck app stay as they are.",
     introPicture: "Infobar image during the intro (optional)",
@@ -101,6 +104,9 @@ const TEXTS = {
     viewCondensed: "Condensé (une page)",
     viewHelp: "Étalé : le MMR, puis la courbe de la session un moment après chaque match. Condensé : tout sur une page.",
     session: "Afficher la session pendant (secondes, 3 au minimum)",
+    streamerName: "Ton nom de streamer (facultatif)",
+    pointsName: "Nom de tes points de chaîne (facultatif)",
+    namesHelp: "Pour les effets de voix sur l’Infobar. Laisse vide pour garder les noms envoyés par ton fournisseur.",
     intro: "Jouer une intro au démarrage du fournisseur",
     introHelp: "Les touches de ce plugin apparaissent rangée par rangée. Celles dont l’image a été choisie dans l’application Stream Deck restent telles quelles.",
     introPicture: "Image de l’Infobar pendant l’intro (facultatif)",
@@ -118,7 +124,7 @@ const TEXTS = {
 };
 
 const $ = (id) => document.getElementById(id);
-const FIELDS = ["url", "token", "pollSeconds", "emblemFolder", "sessionSeconds"];
+const FIELDS = ["url", "token", "pollSeconds", "emblemFolder", "sessionSeconds", "streamerName", "pointsName"];
 let text = TEXTS.en;
 let sendToPlugin = () => {};
 let demo = false;

@@ -60,6 +60,7 @@ function apply(next: Settings): void {
   settings = next;
   void loadIntro();
   monitor.setView(next.view === "condensed" ? 0 : Math.max(3, next.sessionSeconds || SESSION_SECONDS));
+  monitor.setNames({ streamer: next.streamerName, points: next.pointsName });
   if (next.emblemFolder !== previous.emblemFolder) void loadEmblems();
   if (next.url !== previous.url || next.token !== previous.token || next.pollSeconds !== previous.pollSeconds) {
     // A new address ends the demo.

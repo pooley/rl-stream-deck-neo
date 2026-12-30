@@ -67,6 +67,8 @@ Something temporary, such as a voice effect that lasts a minute. While it lasts,
 | `color` | no | `#RRGGBB`, for the label, the icon and the background, which is darkened. The color of the rank by default. Choose a light color, since the label is drawn over it |
 | `startedAt`, `endsAt` | yes | In UTC. The end must be after the start |
 
+A title written `Points / Voice effect` and a detail written `STREAMER → Robot voice` let the streamer put their own names in the settings: see [Names](configuration.md#names).
+
 Send the same object in every message while it lasts. The plugin counts down by itself and goes back to the MMR at the end. To stop earlier, send a message without `activity`, or with `null`.
 
 ### Alerts

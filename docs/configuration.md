@@ -9,6 +9,7 @@ Add the **MMR** action to the Infobar in the Stream Deck app, then select it to 
 | Token | Optional, sent to the provider in the `Authorization: Bearer` header |
 | Emblem folder | Pick any emblem of the folder, or paste the path of the folder. See [Rank emblems](emblems.md) |
 | Display | Spread out on two pages by default, or condensed on one. See below |
+| Streamer name, points name | Optional, 20 characters at most. See [Names](#names) |
 | Intro | Off by default. Makes the keys appear row by row when the provider starts, then an image of your own in the Infobar. See [Intro](intro.md) |
 
 The panel shows the state of the connection, the reason why a message was refused, and the emblems found in the folder.
@@ -26,6 +27,17 @@ The dashed line is the MMR at the start of the session. The number in brackets i
 ![Three sessions in the condensed display](images/infobar-condensed.png)
 
 The graph needs `session.history`, see [the protocol](protocol.md).
+
+## Names
+
+Your streamer name and the name of your channel points can appear in the voice effects of the Infobar, demo included:
+
+| | Without names | With `Alex` and `Coins` |
+|---|---|---|
+| Top line | `Points / Voice effect` | `Coins / Voice effect` |
+| Bottom line | `STREAMER → Robot voice` | `Alex → Robot voice` |
+
+A name you fill in replaces what your provider sends before ` / ` in `activity.title` and before ` → ` in `activity.detail`. The rest stays as sent, and so does a text without these signs. Leave the fields empty if your provider already sends the right names, or if its effects can target someone else than you.
 
 ## Demo
 
