@@ -47,8 +47,8 @@
 - **En option, trois types de touches** : un soundboard qui tire ses sons au hasard, la coupure du micro et une requête vers
   votre programme. L'Infobar n'en a pas besoin.
 
-*Aperçus dessinés avec des données inventées et l'emblème de secours. Sur l'appareil, la police des alertes et de l'affichage
-condensé est un peu différente.*
+*Aperçus dessinés avec des données inventées et l'emblème de secours. Sur l'appareil, la police des noms et de l'affichage condensé
+est un peu différente.*
 
 > [!IMPORTANT]
 > Le plugin affiche votre MMR, il ne va pas le chercher. Il lui faut un fournisseur : un programme à vous qui envoie les
@@ -86,8 +86,7 @@ s'arrête avec l'application : un faux MMR ne reviendra pas tout seul pendant u
 Deux affichages au choix, dans les réglages de l'action MMR.
 
 **Étalé**, celui de départ : le MMR occupe tout l'écran. Après chaque match, la page de la session le remplace dix secondes :
-la courbe et son MMR de départ, le gain et le bilan, avec la série en
-cours entre parenthèses.
+la courbe et son MMR de départ, le gain et le bilan, avec la série en cours entre parenthèses.
 
 <p align="center">
   <img src="docs/images/infobar.gif" width="720" alt="Le passage du MMR à la page de la session, puis le retour">
@@ -99,8 +98,9 @@ cours entre parenthèses.
   <img src="docs/images/infobar-condensed.png" width="720" alt="L'affichage condensé dans trois sessions">
 </p>
 
-Votre fournisseur peut aussi annoncer des alertes de stream (follow, sub, sub offert,
-don, bits, raid) et une activité minutée, comme un effet de voix. Elles s'affichent à la place du MMR, qui revient tout seul.
+Votre fournisseur peut aussi annoncer des alertes de stream (follow, sub, sub offert, don, bits, raid) et une activité
+minutée, comme un effet de voix. Elles s'affichent à la place du MMR, qui revient tout seul. Chaque alerte a sa couleur et
+son icône. Votre nom et celui de vos points de chaîne se choisissent dans les réglages.
 
 <p align="center">
   <img src="docs/images/infobar-events.png" width="720" alt="Un effet de voix, un raid, un don et des subs offerts sur l'Infobar">
@@ -125,20 +125,20 @@ rien à régler.
 |---|---|---|
 | [SFX](docs/sfx.md) | un soundboard : une touche joue un son au hasard d'un dossier, dans le stream et dans votre casque | OBS |
 | [Microphone](docs/microphone.md) | coupe votre micro et montre toujours son état réel | un serveur local à vous |
-| [Request Button](docs/button.md) | envoie une requête HTTP ; peut montrer si c'est allumé et le temps restant | un programme avec une adresse HTTP |
+| [Request Button](docs/button.md) | envoie une requête HTTP, et une autre en appui long ; peut montrer si c'est allumé et le temps restant | un programme avec une adresse HTTP |
 
 **Pourquoi SFX, alors que l'application a déjà un Soundboard ?** Celui de l'application joue le fichier choisi pour la touche,
 avec ses fondus et sa boucle, sans OBS. SFX répond à un autre besoin : une touche, c'est un dossier entier. Chaque appui en
 tire un son, jamais deux fois de suite le même, et pour en ajouter un, il suffit de déposer un fichier. Le son passe par une
 source d'OBS, avec ses filtres, son volume et ses pistes audio.
 
-Quand une action échoue, la touche affiche pourquoi pendant quatre secondes : OBS fermé, serveur éteint, dossier vide… Le
-contour montre le temps qui reste.
+Quand une action réussit, la couleur de la touche suffit à le dire. Quand elle échoue, la touche affiche pourquoi pendant
+quatre secondes : OBS fermé, serveur éteint, dossier vide… Le contour montre le temps qui reste.
 
 ![Quatre touches d'erreur, avec leur contour qui se vide](docs/images/errors.png)
 
 **Pour partir d'une base :** un [profil d'exemple](docs/profile.md) pour le Neo, avec une page de stream et une page de sons, se
-télécharge à côté du plugin. Ses icônes, éteintes et allumées, sont fournies.
+télécharge à côté du plugin. Et 67 icônes, éteintes et allumées, avec ou sans nom, sont fournies pour habiller vos touches.
 
 Chaque image peut être remplacée par la vôtre, en SVG, PNG ou JPEG dans les réglages du plugin. Pour un GIF ou un WebP animé,
 choisissez-le dans l'application Stream Deck, sur l'icône de la touche. Le plugin ne contient aucun son.

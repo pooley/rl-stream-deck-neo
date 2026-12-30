@@ -47,8 +47,8 @@
 - **Three optional kinds of keys**: a soundboard that draws its sounds at random, a microphone mute and a request to your
   program. The Infobar does not need them.
 
-*Previews drawn with made-up data and the fallback emblem. On the device, the font of the alerts and of the
-condensed display is slightly different.*
+*Previews drawn with made-up data and the fallback emblem. On the device, the font of the names and of the condensed
+display is slightly different.*
 
 > [!IMPORTANT]
 > The plugin displays your MMR, it does not fetch it. It needs a provider: a program of yours that sends the data, in any
@@ -86,8 +86,7 @@ stops with the app: a fake MMR will not come back by itself during a stream.
 Two displays to choose from, in the settings of the MMR action.
 
 **Spread out**, the default: the MMR has the whole screen. After each match, the page of the session takes its place for ten
-seconds: the graph and its starting MMR, the gain and the record, with the
-current streak in brackets.
+seconds: the graph and its starting MMR, the gain and the record, with the current streak in brackets.
 
 <p align="center">
   <img src="docs/images/infobar.gif" width="720" alt="From the MMR to the page of the session, and back">
@@ -99,8 +98,9 @@ current streak in brackets.
   <img src="docs/images/infobar-condensed.png" width="720" alt="The condensed display in three sessions">
 </p>
 
-Your provider can also announce stream alerts (follow, sub, gifted sub, tip, bits, raid) and a
-timed activity, such as a voice effect. They take the place of the MMR, which comes back by itself.
+Your provider can also announce stream alerts (follow, sub, gifted sub, tip, bits, raid) and a timed activity, such as a
+voice effect. They take the place of the MMR, which comes back by itself. Each alert has its own color and icon.
+Your name and the one of your channel points can be set in the settings.
 
 <p align="center">
   <img src="docs/images/infobar-events.png" width="720" alt="A voice effect, a raid, a tip and gifted subs in the Infobar">
@@ -125,20 +125,20 @@ set up.
 |---|---|---|
 | [SFX](docs/sfx.md) | a soundboard: one key plays a random sound of a folder, on your stream and in your headphones | OBS |
 | [Microphone](docs/microphone.md) | mutes your microphone and always shows its real state | a local server of yours |
-| [Request Button](docs/button.md) | sends an HTTP request; can show whether it is on and the time left | a program with an HTTP address |
+| [Request Button](docs/button.md) | sends an HTTP request, and another one on a long press; can show whether it is on and the time left | a program with an HTTP address |
 
 **Why SFX, when the app already has a Soundboard?** The one in the app plays the file chosen for the key, with its fades and
 its loop, without OBS. SFX answers another need: one key is a whole folder. Each press draws a sound, never the same twice in
 a row, and adding one is only a matter of dropping a file. The sound goes through a source of OBS, with its filters, its
 volume and its audio tracks.
 
-When an action fails, the key shows why for four seconds: OBS closed, server off, empty folder… The outline shows the time
-left.
+When an action works, the color of the key is enough to say it. When it fails, the key shows why for four seconds: OBS
+closed, server off, empty folder… The outline shows the time left.
 
 ![Four error keys, with their outline that empties](docs/images/errors.png)
 
 **A starting point:** an [example profile](docs/profile.md) for the Neo, with a stream page and a page of sounds, can be
-downloaded next to the plugin. Its icons, off and on, are included.
+downloaded next to the plugin. And 67 icons, off and on, with or without a name, are included to dress your keys.
 
 Every image can be replaced with your own, as SVG, PNG or JPEG in the settings of the plugin. For an animated GIF or WebP,
 choose it in the Stream Deck app, on the icon of the key. The plugin ships no sound.
