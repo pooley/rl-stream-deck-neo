@@ -106,7 +106,16 @@ son icône. Votre nom et celui de vos points de chaîne se choisissent dans les 
   <img src="docs/images/infobar-events.png" width="720" alt="Un effet de voix, un raid, un don et des subs offerts sur l'Infobar">
 </p>
 
-Si la connexion se perd, l'affichage s'atténue au lieu de montrer un vieux MMR comme s'il était à jour.
+Quand les valeurs ne sont plus à jour, l'affichage s'atténue et un cadre de couleur, avec une encoche en haut, dit pourquoi :
+
+- **Nuage barré, « HORS LIGNE »** : votre fournisseur ne répond plus depuis trois secondes. Vérifiez qu'il tourne ; le plugin se reconnecte tout seul.
+- **Horloge, « PAS À JOUR »** : votre fournisseur répond, mais prévient que ses valeurs sont anciennes.
+
+Seule l'icône reste quand la place manque : en affichage condensé, ou avec un nom de compte très long.
+
+<p align="center">
+  <img src="docs/images/infobar-old.png" width="720" alt="L'affichage atténué avec l'encoche OFFLINE, puis avec l'encoche OUTDATED">
+</p>
 
 **Emblèmes de rang.** Le plugin ne contient aucun visuel de Rocket League. Vous choisissez votre dossier, avec un fichier
 par rang ; sans lui, un emblème simple est dessiné. Noms des fichiers : **[docs/emblems.md](docs/emblems.md)**.

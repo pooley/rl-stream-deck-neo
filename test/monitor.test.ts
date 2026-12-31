@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import type { SourceListener } from "../src/sources/source.ts";
-import { Monitor } from "../src/state/monitor.ts";
+import { CUT_DELAY, Monitor } from "../src/state/monitor.ts";
 
 const example = (path: string): string =>
   readFileSync(new URL(`../protocol/v1/examples/${path}.json`, import.meta.url), "utf8");
@@ -28,19 +28,28 @@ test("explains why there is nothing to show yet", () => {
   assert.equal(text(), "invalid-data");
 });
 
-test("keeps the last values through a cut, until a new message", () => {
+test("keeps the last values through a cut, until a new message", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
   const { monitor, listener, shown } = setup();
   assert.equal(monitor.link, "connecting");
   listener.onMessage(example("valid/full"));
   assert.equal(monitor.link, "connected");
   assert.equal(shown().linkLost, false);
   listener.onDown();
-  assert.equal(shown().linkLost, true);
   assert.equal(monitor.link, "lost");
+  t.mock.timers.tick(CUT_DELAY - 1);
+  listener.onDown();
+  assert.equal(shown().linkLost, false, "a short cut does not blink");
+  t.mock.timers.tick(1);
+  assert.equal(shown().linkLost, true, "a new failure does not start the wait again");
   assert.equal(shown().snapshot.mmr, 1131);
   listener.onMessage(example("valid/supersonic-legend"));
   assert.equal(shown().linkLost, false);
   assert.equal(shown().snapshot.mmr, 1912);
+  listener.onDown();
+  listener.onMessage(example("valid/full"));
+  t.mock.timers.tick(CUT_DELAY);
+  assert.equal(shown().linkLost, false, "back in time");
 });
 
 test("ignores an invalid message but reports it", () => {
@@ -145,7 +154,7 @@ test("a new source starts without the alerts of the previous one", () => {
   assert.equal(monitor.display.kind, "snapshot");
 });
 
-test("says why nothing comes, until the first message", () => {
+test("says why nothing comes, until the first message", (t) => {
   const { monitor, listener, text, shown } = setup();
   listener.onFailure("unreachable");
   assert.deepEqual([text(), monitor.problem], ["unreachable", "unreachable"]);
@@ -154,8 +163,10 @@ test("says why nothing comes, until the first message", () => {
   listener.onMessage(example("valid/full"));
   assert.equal(monitor.problem, null);
   // From then on, a failure is a cut: the last values stay.
+  t.mock.timers.enable({ apis: ["setTimeout"] });
   listener.onDown();
   listener.onFailure("unreachable");
+  t.mock.timers.tick(CUT_DELAY);
   assert.equal(shown().linkLost, true);
   assert.equal(monitor.problem, null);
 });

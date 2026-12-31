@@ -217,7 +217,7 @@
     {
       "key": "delta",
       "type": "text",
-      "rect": [198, 3, 31, 12],
+      "rect": [198, 3, 29, 12],
       "zOrder": 27,
       "alignment": "right",
       "color": "#ffffff",
@@ -226,7 +226,7 @@
     {
       "key": "link",
       "type": "pixmap",
-      "rect": [226, 45, 4, 4],
+      "rect": [0, 0, 232, 50],
       "zOrder": 28
     },
     {

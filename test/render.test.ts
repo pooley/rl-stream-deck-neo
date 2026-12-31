@@ -227,8 +227,39 @@ test("the graph leaves room for the numbers and never goes beyond the real value
 });
 
 test("dims old values and signals them when stale or disconnected", () => {
-  for (const feedback of [render(example("stale")), render(example("full"), true)]) {
+  const [clock, plug] = [render(example("stale")), render(example("full"), true)];
+  for (const feedback of [clock, plug]) {
     assert.ok(feedback["page-mmr"].enabled && feedback["page-mmr"].opacity === 0.5);
+    assert.ok(feedback.link.enabled && feedback.link.opacity === 1);
+  }
+  // A provider that answers is not unplugged, even with old values. Without an answer, the plug comes first.
+  assert.notEqual(value(clock, "link"), value(plug, "link"));
+  assert.equal(value(render(example("stale"), true), "link"), value(plug, "link"));
+  assert.equal(render(example("full")).link.enabled, false);
+});
+
+test("the notch covers neither the account nor the MMR", () => {
+  const box = (snapshot: Snapshot, language: "en" | "fr") => {
+    const image = value(buildFeedback({ kind: "snapshot", snapshot, emblem: null, linkLost: true }, language), "link") ?? "";
+    const [, right, left] = /H\d+A3 3 0 0 0 (\d+) 5V.* (\d+) 12V5/.exec(image) ?? [];
+    return [Number(left), Number(right)] as const;
+  };
+  for (const language of ["en", "fr"] as const) {
+    for (const [account, playlist] of [["MAIN", "2s"], ["MAIN", "dropshot"], ["SECONDARY", "snowday"], ["Éléonore été", "hoops"]] as const) {
+      const [left, right] = box({ ...example("full"), account, playlist, mmr: 1888 }, language);
+      assert.ok(left > 9 + measure(`${account} ${playlist}`, { size: 9, weight: 600, spacing: 0.5 }), account);
+      assert.ok(right < 225 - measure("1888", { size: 27, weight: 700 }), account);
+    }
+  }
+  const [left, right] = box(example("full"), "fr");
+  assert.equal(left + right, 232, "in the middle");
+});
+
+test("the session stays dimmed with its sign when the values are old", () => {
+  const under = { kind: "snapshot", snapshot: { ...example("full"), stale: true }, emblem: null, linkLost: false } as const;
+  for (const elapsed of [0, 400, 5_000]) {
+    const feedback = buildFeedback({ kind: "session", elapsed, timeLeft: 10_000 - elapsed, under });
+    assert.ok(feedback["page-session"].enabled && feedback["page-session"].opacity === 0.5);
     assert.ok(feedback.link.enabled && feedback.link.opacity === 1);
   }
 });

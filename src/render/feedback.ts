@@ -10,11 +10,11 @@ import {
   fallbackEmblem,
   glow,
   graph,
-  linkLostDot,
   TIER_COLORS,
   voiceIcon,
+  type OldSign,
 } from "./images.ts";
-import { changeColor, contextOf, mmrPicture, rankPicture, sessionPicture, signed, turnOf } from "./mmr.ts";
+import { changeColor, contextOf, mmrPicture, pageNotch, rankPicture, sessionPicture, signed, smallNotch, turnOf } from "./mmr.ts";
 import { canWrite } from "./text.ts";
 
 const MESSAGES = {
@@ -25,6 +25,8 @@ const MESSAGES = {
     refused: "Refused by the provider",
     "invalid-data": "Invalid data",
     incompatible: "Incompatible protocol",
+    unplugged: "OFFLINE",
+    clock: "OUTDATED",
   },
   fr: {
     "no-source": "Configurer la source",
@@ -33,10 +35,12 @@ const MESSAGES = {
     refused: "Refusé par le fournisseur",
     "invalid-data": "Données invalides",
     incompatible: "Protocole incompatible",
+    unplugged: "HORS LIGNE",
+    clock: "PAS À JOUR",
   },
 };
 
-export type MessageId = keyof typeof MESSAGES.en;
+export type MessageId = Exclude<keyof typeof MESSAGES.en, OldSign>;
 export type Language = keyof typeof MESSAGES;
 
 /** What the Infobar has to show. */
@@ -91,6 +95,10 @@ function hidden(): Feedback {
   return Object.fromEntries(ITEM_KEYS.map((key) => [key, { enabled: false }])) as Feedback;
 }
 
+function signOf({ linkLost, snapshot }: Extract<Display, { kind: "snapshot" }>): OldSign | null {
+  return linkLost ? "unplugged" : snapshot.stale ? "clock" : null;
+}
+
 function clock(milliseconds: number): string {
   const seconds = Math.ceil(milliseconds / 1000);
   return [Math.floor(seconds / 60), seconds % 60].map((part) => String(part).padStart(2, "0")).join(":");
@@ -118,10 +126,10 @@ export function buildFeedback(display: Display, language: Language = "en"): Feed
     return feedback;
   }
   const feedback = hidden();
-  const dimmed = display.kind === "snapshot" && (display.linkLost || display.snapshot.stale);
+  const sign = display.kind === "snapshot" ? signOf(display) : null;
   const show = (key: ItemKey, value: string | null, color?: string): void => {
     if (value === null) return;
-    feedback[key] = { enabled: true, value, ...(color && { color }), opacity: dimmed ? 0.5 : 1 };
+    feedback[key] = { enabled: true, value, ...(color && { color }), opacity: sign ? 0.5 : 1 };
   };
 
   if (display.kind === "message") {
@@ -147,28 +155,35 @@ export function buildFeedback(display: Display, language: Language = "en"): Feed
     const light = emblem && lightEmblem(emblem);
     const turn = turnOf(display.elapsed, display.timeLeft);
     const feedback = buildFeedback(display.under, language);
+    const sign = signOf(display.under);
+    const opacity = sign ? 0.5 : 1;
+    if (sign) feedback.link = { enabled: true, value: pageNotch(sign, MESSAGES[language][sign], snapshot), opacity: 1 };
     // A heavy emblem stays where it is and only fades under a veil: sending it again would slow the transition down.
     const heavy = (light?.length ?? 0) > LIGHT;
     if (snapshot.rank && !heavy) {
       const { emblem: seen } = turn;
       feedback["page-emblem"] = seen.opacity > 0
-        ? { enabled: true, value: rankPicture(light, TIER_COLORS[tierOf(snapshot.rank.id)], seen), opacity: 1 }
+        ? { enabled: true, value: rankPicture(light, TIER_COLORS[tierOf(snapshot.rank.id)], seen), opacity }
         : { enabled: false };
     }
-    feedback["page-mmr"] = { enabled: true, value: mmrPicture(snapshot, turn, heavy ? 1 - turn.emblem.opacity : 0), opacity: 1 };
-    feedback["page-session"] = { enabled: true, value: sessionPicture(snapshot, turn), opacity: 1 };
+    feedback["page-mmr"] = { enabled: true, value: mmrPicture(snapshot, turn, heavy ? 1 - turn.emblem.opacity : 0, sign !== null), opacity };
+    feedback["page-session"] = { enabled: true, value: sessionPicture(snapshot, turn, sign !== null), opacity };
     feedback["page-context"] = { enabled: false };
     return feedback;
   }
 
   const { snapshot, emblem } = display;
-  if (dimmed) feedback.link = { enabled: true, value: linkLostDot(), opacity: 1 };
+  if (sign) {
+    // The condensed page is full: the icon alone fits between the playlist and the record.
+    const picture = display.condensed ? smallNotch(sign, 102) : pageNotch(sign, MESSAGES[language][sign], snapshot);
+    feedback.link = { enabled: true, value: picture, opacity: 1 };
+  }
   const { account, playlist, rank, mmr, session } = snapshot;
   const tint = TIER_COLORS[rank ? tierOf(rank.id) : "unranked"];
 
   if (!display.condensed) {
     if (rank) show("page-emblem", rankPicture(emblem && lightEmblem(emblem), tint));
-    show("page-mmr", mmrPicture(snapshot));
+    show("page-mmr", mmrPicture(snapshot, undefined, 0, sign !== null));
     const context = contextOf(snapshot);
     if (!canWrite(context, 600)) show("page-context", context);
     return feedback;

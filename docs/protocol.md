@@ -107,7 +107,7 @@ Keep an alert in your messages for about 30 seconds, so that a plugin that reads
 - **New account or playlist:** nothing is kept from the previous snapshot, graph included.
 - **Session start:** the starting MMR on screen is `mmr` minus `session.delta`. It is the only value the plugin works out itself.
 - **Inconsistent history:** the last value of `session.history` must equal `mmr`. Otherwise the graph is hidden and the rest is displayed.
-- **Old values:** an MMR that is two hours old is normal when nobody plays. The display is dimmed when the connection is lost or `stale` is `true`, never because of the age alone.
+- **Old values:** an MMR that is two hours old is normal when nobody plays. The display is dimmed when the connection is lost for three seconds (`OFFLINE` notch) or `stale` is `true` (`OUTDATED` notch), never because of the age alone.
 
 ## Transport
 

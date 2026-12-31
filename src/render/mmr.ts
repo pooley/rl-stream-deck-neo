@@ -1,6 +1,6 @@
 import { rankName, tierOf } from "../protocol/ranks.ts";
 import type { Snapshot } from "../protocol/snapshot.ts";
-import { GAIN, LOSS, NEUTRAL, svg, TIER_COLORS } from "./images.ts";
+import { GAIN, LOSS, NEUTRAL, OLD_SIGNS, svg, TIER_COLORS, type OldSign } from "./images.ts";
 import { canWrite, measure, write } from "./text.ts";
 
 const RIGHT = 225;
@@ -11,6 +11,11 @@ const EMBLEM = { size: 134, left: 7, top: -43, opacity: 0.6 };
  * and takes the whole height but for its line and its last point.
  */
 const GRAPH = { left: 32, right: 146, top: 5, bottom: 45, fade: 24 };
+
+/** The notch of old values. The graph stays between it and the frame. */
+const NOTCH = { height: 16, graph: { top: 21, bottom: 43 } };
+
+type Heights = { top: number; bottom: number };
 
 /** One page takes the place of the other in this time, both ways. */
 export const SESSION_TURN = 1000;
@@ -153,10 +158,11 @@ function movingOutline(color: string, way: number): string {
 /**
  * The MMR over the session, or nothing with less than two values. Rounded, but never beyond the real values.
  * @param drawn shown part, from the left
+ * @param heights its highest and lowest values
  */
-export function graph(history: readonly number[], color: string, drawn = 1): string {
+export function graph(history: readonly number[], color: string, drawn = 1, { top, bottom }: Heights = GRAPH): string {
   if (history.length < 2 || drawn <= 0) return "";
-  const { left, right, top, bottom, fade } = GRAPH;
+  const { left, right, fade } = GRAPH;
   const end = left + Math.max(2, 2 * Math.round(((right - left) * drawn) / 2));
   const low = Math.min(...history);
   const range = Math.max(...history) - low;
@@ -203,11 +209,12 @@ export function contextOf({ account, playlist }: Snapshot): string {
 /**
  * The outline and all the texts.
  * @param veil hides the emblem, from 0 to 1, when it is too heavy to be sent again at each frame
+ * @param notched leaves its place to the notch, and the edge to its frame
  */
-export function mmrPicture(snapshot: Snapshot, { mmr: move, outline: way }: Turn = MMR, veil = 0): string {
+export function mmrPicture(snapshot: Snapshot, { mmr: move, outline: way }: Turn = MMR, veil = 0, notched = false): string {
   const { rank, mmr, session } = snapshot;
   const color = TIER_COLORS[rank ? tierOf(rank.id) : "unranked"];
-  const left = way === null ? [outline(color)] : [];
+  const left = way === null && !notched ? [outline(color)] : [];
   const right: string[] = [];
   const bottom: string[] = [];
 
@@ -232,11 +239,14 @@ export function mmrPicture(snapshot: Snapshot, { mmr: move, outline: way }: Turn
     const { lastDelta } = session;
     const style = { size: 15, weight: 700, color: changeColor(lastDelta), anchor: "middle" } as const;
     const number = String(Math.abs(lastDelta));
-    const x = RIGHT - measure(value, large) - 4 - Math.max(9, measure(number, style)) / 2;
-    right.push(write(number, x, lastDelta === 0 ? 22 : lastDelta > 0 ? 26 : 18, style));
+    const width = measure(number, style);
+    // Under the notch, there is only room for one line: the triangle is beside the number.
+    const x = RIGHT - measure(value, large) - 4 - (notched ? width : Math.max(9, width)) / 2;
+    right.push(write(number, x, notched ? 28.5 : lastDelta === 0 ? 22 : lastDelta > 0 ? 26 : 18, style));
     if (lastDelta !== 0) {
       const triangle = lastDelta > 0 ? "M0 6H9L4.5 0Z" : "M0 0H9L4.5 6Z";
-      right.push(`<path transform="translate(${(x - 4.5).toFixed(2)} ${lastDelta > 0 ? 6.5 : 20.5})" d="${triangle}" fill="${style.color}"/>`);
+      const [left, top] = notched ? [x - width / 2 - 11, 20.5] : [x - 4.5, lastDelta > 0 ? 6.5 : 20.5];
+      right.push(`<path transform="translate(${left.toFixed(2)} ${top})" d="${triangle}" fill="${style.color}"/>`);
     }
   }
 
@@ -256,9 +266,9 @@ export function mmrPicture(snapshot: Snapshot, { mmr: move, outline: way }: Turn
 }
 
 /** The starting MMR, then a dashed line at its level: the session is above or below at a glance. */
-function startLine(history: readonly number[], { session: move }: Turn): string {
+function startLine(history: readonly number[], { session: move }: Turn, { top, bottom }: Heights): string {
   if (history.length < 2) return "";
-  const { left, right, top, bottom } = GRAPH;
+  const { left, right } = GRAPH;
   const [start] = history as [number];
   const low = Math.min(...history);
   const range = Math.max(...history) - low;
@@ -304,13 +314,53 @@ function record(session: Snapshot["session"]): string {
   }).join("");
 }
 
+const NOTCH_TEXT = { size: 9, weight: 600, color: "#0b0b0f", spacing: 0.5 } as const;
+
+/** The notch of old values and the frame around the Infobar, in one shape: the hole goes round the notch. */
+function notch(sign: OldSign, left: number, width: number, text = ""): string {
+  const { width: iconWidth, height: iconHeight, color, path } = OLD_SIGNS[sign];
+  const right = left + width;
+  const middle = NOTCH.height / 2;
+  const content = iconWidth + (text ? 4 + measure(text, NOTCH_TEXT) : 0);
+  const x = left + (width - content) / 2;
+  return svg(
+    232,
+    50,
+    `<path fill="${color}" fill-rule="evenodd" d="M8 0H224A8 8 0 0 1 232 8V42A8 8 0 0 1 224 50H8A8 8 0 0 1 0 42V8A8 8 0 0 1 8 0Z` +
+      `M8 2A6 6 0 0 0 2 8V42A6 6 0 0 0 8 48H224A6 6 0 0 0 230 42V8A6 6 0 0 0 224 2` +
+      `H${right + 3}A3 3 0 0 0 ${right} 5V12A4 4 0 0 1 ${right - 4} 16H${left + 4}A4 4 0 0 1 ${left} 12V5A3 3 0 0 0 ${left - 3} 2Z"/>` +
+      `<path transform="translate(${x.toFixed(2)} ${(middle - iconHeight / 2).toFixed(2)})" d="${path}" fill="${NOTCH_TEXT.color}" fill-rule="evenodd"/>` +
+      (text ? write(text, x + iconWidth + 4, middle + 3.1, NOTCH_TEXT) : ""),
+  );
+}
+
+/** The icon alone. */
+export function smallNotch(sign: OldSign, left: number): string {
+  return notch(sign, left, 23);
+}
+
+/**
+ * The notch over the two pages: it stays in the middle from one to the other. Only the icon remains, and moves aside, when
+ * the name of the account is too long.
+ */
+export function pageNotch(sign: OldSign, text: string, snapshot: Snapshot): string {
+  const context = contextOf(snapshot);
+  // A name that is left to the app has a frame of its own width.
+  const end = canWrite(context, 600) ? LEFT + measure(context, NOTCH_TEXT) : 119;
+  const width = 2 * Math.round((18 + OLD_SIGNS[sign].width + measure(text, NOTCH_TEXT)) / 2);
+  const left = 116 - width / 2;
+  if (left < end + 6) return smallNotch(sign, Math.round(Math.max(104, end + 6)));
+  return notch(sign, left, width, text);
+}
+
 /** The page shown for a moment after a match: the session, with room for its graph. */
-export function sessionPicture({ rank, mmr, session }: Snapshot, turn: Turn = SESSION): string {
+export function sessionPicture({ rank, mmr, session }: Snapshot, turn: Turn = SESSION, notched = false): string {
   const { session: move, outline: way } = turn;
   const color = TIER_COLORS[rank ? tierOf(rank.id) : "unranked"];
   const { history } = session;
+  const heights = notched ? NOTCH.graph : GRAPH;
   // A history cut to its latest values does not start with the session.
-  const start = mmr !== null && session.delta !== null && history[0] === mmr - session.delta ? startLine(history, turn) : "";
+  const start = mmr !== null && session.delta !== null && history[0] === mmr - session.delta ? startLine(history, turn, heights) : "";
   const title = write("SESSION", RIGHT, 13, { size: 8, weight: 600, color: "#c9c9d2", anchor: "end", spacing: 0.5 });
   const line = record(session);
   const gain = session.delta === null
@@ -320,8 +370,8 @@ export function sessionPicture({ rank, mmr, session }: Snapshot, turn: Turn = SE
     232,
     50,
     start +
-      place(move, "graph", graph(history, color, turn.drawn)) +
-      place(move, "numbers", (way === null ? outline(color, "right") : "") + title + gain + line) +
-      (way === null ? "" : movingOutline(color, way)),
+      place(move, "graph", graph(history, color, turn.drawn, heights)) +
+      place(move, "numbers", (way === null && !notched ? outline(color, "right") : "") + title + gain + line) +
+      (way === null || notched ? "" : movingOutline(color, way)),
   );
 }

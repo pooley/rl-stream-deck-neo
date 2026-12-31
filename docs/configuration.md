@@ -56,7 +56,7 @@ The demo is never saved. It ends when you stop it, change the address or restart
 | Nothing received in 5 seconds | A WebSocket provider must send a message as soon as the plugin connects |
 | Its message cannot be used | The field to fix is shown. See [the protocol](protocol.md) |
 
-Before the first message, the Infobar also says whether the provider cannot be found or answers with an error. Later, a cut keeps the last MMR on screen, dimmed.
+Before the first message, the Infobar also says whether the provider cannot be found or answers with an error. Later, a cut of more than three seconds keeps the last MMR on screen, dimmed, under an `OFFLINE` notch. `OUTDATED` instead means that the provider answers, but says that its values are old.
 
 ## Secrets
 

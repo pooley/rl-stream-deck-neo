@@ -18,6 +18,9 @@ type UsualDisplay = Extract<Display, { kind: "activity" | "snapshot" }>;
 /** A shorter cut is a hiccup, not a provider that starts. */
 const MIN_OFFLINE = 5_000;
 
+/** Time without the provider before the display says it: a restart or a hiccup must not blink. */
+export const CUT_DELAY = 3_000;
+
 export type Link = "none" | "connecting" | "connected" | "lost";
 
 /** Names chosen in the settings, for the activities. */
@@ -54,8 +57,9 @@ export class Monitor {
   #emblems: Record<RankId, Emblem> | null = null;
   #snapshot: Snapshot | null = null;
   #lastResult: ParseResult | null = null;
-  /** The last valid message came through the current connection. */
-  #live = false;
+  /** The provider has been away for long enough to say it. */
+  #lost = false;
+  #cut: NodeJS.Timeout | null = null;
   #link: Link = "none";
   /** Why nothing came yet from this source. */
   #problem: SourceProblem | null = null;
@@ -116,14 +120,17 @@ export class Monitor {
     this.#waiting = [];
     this.#alert = null;
     this.#sessionAt = null;
-    this.#live = false;
+    this.#endCut();
     this.#problem = null;
     this.#link = source ? "connecting" : "none";
     this.#offlineSince = source ? performance.now() : null;
     source?.start({
       onMessage: (text) => this.#receive(text),
       onDown: () => {
-        this.#live = false;
+        this.#cut ??= setTimeout(() => {
+          this.#lost = true;
+          this.#onChange();
+        }, CUT_DELAY).unref();
         this.#link = "lost";
         this.#offlineSince ??= performance.now();
         if (!this.#lastResult) this.#problem ??= "unreachable";
@@ -164,7 +171,7 @@ export class Monitor {
 
   /** Lays the session over the MMR when its time has come. An alert or an activity comes first: the session starts over after it. */
   #withSession(usual: UsualDisplay, now: number, alertAt: number | null): UsualDisplay | Extract<Display, { kind: "session" }> {
-    if (this.#sessionAt === null || !this.#live) return usual;
+    if (this.#sessionAt === null || this.#lost) return usual;
     // An alert crosses the session as it was, then hides it.
     const crossed = alertAt !== null && now - alertAt < ALERT_CROSSING;
     if (usual.kind === "activity" || (alertAt !== null && !crossed)) {
@@ -196,9 +203,15 @@ export class Monitor {
       kind: "snapshot",
       snapshot,
       emblem: emblem?.status === "found" ? emblem.dataUri : null,
-      linkLost: !this.#live,
+      linkLost: this.#lost,
       condensed: this.#sessionTime === 0,
     };
+  }
+
+  #endCut(): void {
+    if (this.#cut) clearTimeout(this.#cut);
+    this.#cut = null;
+    this.#lost = false;
   }
 
   #receive(text: string): void {
@@ -210,7 +223,7 @@ export class Monitor {
       if (this.#snapshot?.account !== next.account || this.#snapshot.playlist !== next.playlist) this.#sessionAt = null;
       else if (this.#sessionTime > 0 && isNewMatch(this.#snapshot, next)) this.#sessionAt = Date.now() + SESSION_DELAY;
       this.#snapshot = this.#lastResult.snapshot;
-      this.#live = true;
+      this.#endCut();
       const absent = this.#offlineSince !== null && performance.now() - this.#offlineSince >= MIN_OFFLINE;
       this.#offlineSince = null;
       if (absent) this.#onProviderStart();

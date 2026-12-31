@@ -106,7 +106,16 @@ Your name and the one of your channel points can be set in the settings.
   <img src="docs/images/infobar-events.png" width="720" alt="A voice effect, a raid, a tip and gifted subs in the Infobar">
 </p>
 
-When the connection is lost, the display is dimmed instead of passing an old MMR off as current.
+When the values are no longer up to date, the display is dimmed and a colored frame, with a notch at the top, tells why:
+
+- **Crossed-out cloud, “OFFLINE”:** your provider has not answered for three seconds. Check that it is running; the plugin reconnects by itself.
+- **Clock, “OUTDATED”:** your provider answers, but says that its values are old.
+
+Only the icon remains when room is short: in the condensed display, or with a very long account name.
+
+<p align="center">
+  <img src="docs/images/infobar-old.png" width="720" alt="The dimmed display with the OFFLINE notch, then with the OUTDATED notch">
+</p>
 
 **Rank emblems.** The plugin ships no Rocket League artwork. You choose a folder of your own, with one file per rank;
 without it, a simple emblem is drawn. File names: **[docs/emblems.md](docs/emblems.md)**.
