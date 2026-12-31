@@ -50,6 +50,11 @@
 *Previews drawn with made-up data and the fallback emblem. On the device, the font of the names and of the condensed
 display is slightly different.*
 
+<p align="center">
+  <a href="https://youtu.be/PlFMiTQ6EvM"><img src="docs/images/video.jpg" width="560" alt="Demo video on YouTube"></a>
+  <br><a href="https://youtu.be/PlFMiTQ6EvM">Watch the plugin on a real Neo, with my own streaming setup (2 min)</a>
+</p>
+
 > [!IMPORTANT]
 > The plugin displays your MMR, it does not fetch it. It needs a provider: a program of yours that sends the data, in any
 > language. To try it with nothing else, a button in the settings starts a demo.

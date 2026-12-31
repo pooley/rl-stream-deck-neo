@@ -50,6 +50,11 @@
 *Aperçus dessinés avec des données inventées et l'emblème de secours. Sur l'appareil, la police des noms et de l'affichage condensé
 est un peu différente.*
 
+<p align="center">
+  <a href="https://youtu.be/PlFMiTQ6EvM"><img src="docs/images/video.jpg" width="560" alt="Vidéo de démonstration sur YouTube"></a>
+  <br><a href="https://youtu.be/PlFMiTQ6EvM">Voir le plugin en vidéo sur un vrai Neo, avec ma configuration de stream (2 min)</a>
+</p>
+
 > [!IMPORTANT]
 > Le plugin affiche votre MMR, il ne va pas le chercher. Il lui faut un fournisseur : un programme à vous qui envoie les
 > données, dans n'importe quel langage. Pour essayer sans rien d'autre, un bouton des réglages lance une démo.
