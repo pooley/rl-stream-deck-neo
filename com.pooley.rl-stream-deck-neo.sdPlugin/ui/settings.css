@@ -37,6 +37,35 @@ p {
   margin: 4px 0 0;
   color: #a8a8a8;
 }
+h2 {
+  margin: 20px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid #454545;
+  color: #ffffff;
+  font-size: 13px;
+}
+ul {
+  margin: 6px 0 0;
+  padding: 0;
+  color: #a8a8a8;
+  list-style: none;
+}
+li {
+  margin-top: 3px;
+  padding-left: 14px;
+  text-indent: -14px;
+}
+li::before {
+  content: "+";
+  display: inline-block;
+  width: 14px;
+  text-indent: 0;
+  color: #2fd07a;
+}
+li.limit::before {
+  content: "–";
+  color: #ffb45e;
+}
 .warning {
   color: #ffb45e;
 }
@@ -109,4 +138,22 @@ summary:focus-visible {
 }
 [hidden] {
   display: none !important;
+}
+.signs {
+  display: grid;
+  grid-template-columns: 14px 1fr;
+  gap: 6px 8px;
+  margin-top: 10px;
+  color: #a8a8a8;
+}
+.signs b {
+  color: #ffffff;
+  font-size: 16px;
+  line-height: 16px;
+  text-align: center;
+}
+.signs svg {
+  width: 14px;
+  height: 14px;
+  margin-top: 1px;
 }

@@ -2,7 +2,7 @@
   <img src="com.pooley.rl-stream-deck-neo.sdPlugin/imgs/plugin@2x.png" width="112" height="112" alt="Plugin logo">
 </p>
 
-<h1 align="center">RL for Stream Deck Neo</h1>
+<h1 align="center">RL MMR Infobar &amp; Stream Tools</h1>
 
 <p align="center">
   <strong>Your Rocket League MMR in the Infobar of the Stream Deck Neo</strong>
@@ -21,7 +21,6 @@
   <a href="https://github.com/pooley/rl-stream-deck-neo/releases/latest"><img src="https://img.shields.io/github/v/release/pooley/rl-stream-deck-neo?label=version&labelColor=1C1C22&color=2FD07A" alt="Latest version"></a>
   <a href="https://github.com/pooley/rl-stream-deck-neo/releases"><img src="https://img.shields.io/github/downloads/pooley/rl-stream-deck-neo/total?label=downloads&labelColor=1C1C22&color=2FD07A" alt="Downloads"></a>
   <a href="#requirements"><img src="https://img.shields.io/badge/Windows-tested-2FD07A?labelColor=1C1C22" alt="Windows: tested"></a>
-  <a href="#requirements"><img src="https://img.shields.io/badge/macOS-not%20tested-FFB224?labelColor=1C1C22" alt="macOS: not tested yet"></a>
   <a href="#requirements"><img src="https://img.shields.io/badge/Stream%20Deck-7.6%2B-2FD07A?labelColor=1C1C22" alt="Stream Deck 7.6 or later"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-2FD07A?labelColor=1C1C22" alt="MIT license"></a>
   <a href="https://streamelements.com/pooley45/tip"><img src="https://img.shields.io/badge/%E2%99%A5-support%20the%20project-2FD07A?labelColor=1C1C22" alt="Support the project"></a>
@@ -40,14 +39,15 @@
   <img src="docs/images/infobar-pages.png" width="720" alt="The two pages of the Infobar, the MMR then the session, enlarged four times">
 </p>
 
+- **Your MMR, with or without a program**: sent by yours, or read in the log of the game.
 - **Your whole ranking at a glance**: rank, division, MMR, last match, wins, losses and the graph of the session.
 - **Two displays**: spread out on two pages, or condensed on one.
-- **Stream alerts** and timed effects, which take the place of the MMR for as long as they last.
+- **Your stream alerts**, if a program of yours sends them to the plugin: [how to](#stream-alerts).
 - **Your images**: rank emblems and startup intro.
 - **Three optional kinds of keys**: a soundboard that draws its sounds at random, a microphone mute and a request to your
   program. The Infobar does not need them.
 
-*Previews drawn with made-up data and the fallback emblem. On the device, the font of the names and of the condensed
+*Previews drawn with made-up data and the fallback emblem: once installed, the plugin shows its rank emblems. On the device, the font of the names and of the condensed
 display is slightly different.*
 
 <p align="center">
@@ -55,17 +55,78 @@ display is slightly different.*
   <br><a href="https://youtu.be/PlFMiTQ6EvM">Watch the plugin on a real Neo, with my own streaming setup (2 min)</a>
 </p>
 
-> [!IMPORTANT]
-> The plugin displays your MMR, it does not fetch it. It needs a provider: a program of yours that sends the data, in any
-> language. To try it with nothing else, a button in the settings starts a demo.
+## How it works
+
+**The plugin is a display that plugs into a program.** This program, yours, sends everything to the Stream Deck: MMR, rank, session,
+and if it wants to, the events of your stream. The plugin shows what it receives. It connects neither to Twitch nor to any MMR website.
+
+**No program? The automatic mode does without one for the MMR**: it reads the one that Rocket League writes on your computer.
+
+### What the plugin can do, and what you plug in
+
+Everything below is already in the plugin. But installing it is not enough to have it all: here is what each feature asks for.
+
+| Feature | What you see | What you plug in |
+|---|---|---|
+| **MMR and session** | Rank, MMR, last match, wins, losses and graph | Nothing in automatic mode, [with its limits](#the-mmr-in-each-mode). Otherwise, [your program](#connect-your-data) |
+| **Rank emblems** | The ones of the plugin, or yours | Nothing, or [a folder of images](docs/emblems.md) |
+| **Stream alerts** | Follows, subs, tips, bits and raids, animated, one after the other | [A program that sends them](docs/alerts.md) |
+| **Timed effects** | A voice effect, for example, with its countdown | [A program that sends them](docs/protocol.md#activity) |
+| **Intro** | The keys light up, then your image shows | [Your image](docs/intro.md), and your program to start it by itself |
+| **Sound key** | A random sound, on your stream and in your headphones | [OBS](docs/sfx.md) and your sounds |
+| **Microphone key** | The real state of your microphone | [A local server of yours](docs/microphone.md) |
+| **Request key** | A button for your program, with its state and the time left | [A program with an HTTP address](docs/button.md) |
+
+To see the Infobar in action before you plug anything in, start [the demo](#try-it-without-playing).
+
+### The MMR in each mode
+
+| | Automatic (default) | Provider |
+|---|---|---|
+| **To install** | ✅ Nothing | ⚠️ A program of yours, in any language |
+| **MMR** | ✅ Your real one, read in the log of the game | ✅ Whatever your program sends |
+| **Gain, wins, losses and graph** | ✅ Worked out from your successive MMRs | ✅ If your program sends them |
+| **After a match** | ⚠️ Updated shortly after your next search starts | ✅ As soon as your program knows |
+| **In a group you lead** | 🧪 Same as alone, to be confirmed in the game | ✅ |
+| **In a group a friend leads** | ❌ Not updated until your own next search | ✅ If your program knows |
+| **Searching several playlists at once** | ❌ Not updated | ✅ If your program knows |
+| **Rank and division** | ⚠️ Estimated, with a `~`, in 1v1, 2v2 and 3v3 only | ✅ Exact if your program knows them |
+| **Game on a console or another PC** | ❌ | ✅ If your program allows it |
+
+**In short:** automatic suits you if you play alone or start the searches yourself. A provider becomes worth it if your friends often
+lead the group, or if you want your MMR without waiting for the next search. It is only as good as your program: the plugin does not
+come with one.
+
+The provider is this program that sends everything to the deck: [connect your data](#connect-your-data).
+
+**The last match of your session** needs a search too: start one in the same playlist, then cancel it before a match is found. The
+game writes its log in blocks: allow a few seconds after a search starts, sometimes more than a minute if you stay in the menus.
+Meanwhile, an orange clock says that the MMR shown is the one before the match.
+
+The automatic mode only reads a file that Rocket League writes on your computer: no account, no website, nothing changed in the
+game. Its limits, in a group for example: **[docs/configuration.md](docs/configuration.md#two-modes)**.
+
+### What has been tested
+
+| Feature | Trial |
+|---|---|
+| Infobar in provider mode: MMR, session, alerts, voice effects, intro, `OFFLINE` notch | ✅ On a real Neo, on Windows |
+| Sound, microphone and request keys | ✅ On a real Neo, on Windows. Error messages: look checked, not every failure |
+| Automatic mode when you play alone, in 3v3: MMR, wins and losses followed from one match to the next | ✅ On a real Neo, on Windows |
+| Automatic mode in 2v2 | ✅ With a real log of the game, not yet on the Neo |
+| Automatic mode in a group that you lead | 🧪 To be confirmed in the game |
+| Stream alerts in automatic mode | ✅ On a real Neo, on Windows |
+| Example program for the alerts | 🧪 Tried with plain web requests, not with a real bot |
+
+**Not in the plugin:** an estimate of the MMR right after a match in automatic mode (planned), and a direct connection to Twitch (not
+planned for now).
 
 ## Requirements
 
 - A Stream Deck Neo, for the Infobar.
-- An MMR provider, or the demo to begin with.
+- Rocket League on the same computer, or an [MMR provider](#connect-your-data).
 - The Stream Deck app, 7.6 or later.
-- Windows 10 or later. The plugin is used on a real Neo with Stream Deck 8.0 on Windows; it is meant for macOS 13 too, but
-  has not been tried there yet.
+- Windows 10 or later. The plugin is used on a real Neo with Stream Deck 8.0 on Windows.
 
 OBS and a local server are only for some of the [optional keys](#optional-keys), which also work on the other models and on
 Stream Deck Mobile.
@@ -75,13 +136,13 @@ Stream Deck Mobile.
 1. Download `com.pooley.rl-stream-deck-neo.streamDeckPlugin` from the [Releases](../../releases/latest) page.
 2. Open it: the Stream Deck app installs the plugin.
 3. Drag the **MMR** action to the Infobar.
-4. In its settings, click **See the demo**, or enter the address of your provider and click **Test the connection**: the
-   result says what is wrong.
+4. Search a ranked match: your MMR shows after a few seconds, sometimes more than a minute. For a provider, choose it in the settings, enter its address and click
+   **Test the connection**: the result says what is wrong.
 
 The panel is in English or French, following the language of the app. All the settings:
 **[docs/configuration.md](docs/configuration.md)**.
 
-### Try it without a provider
+### Try it without playing
 
 **See the demo**, in the settings, brings the Infobar to life with an invented MMR, a few alerts and a voice effect. The demo
 stops with the app: a fake MMR will not come back by itself during a stream.
@@ -103,8 +164,11 @@ seconds: the graph and its starting MMR, the gain and the record, with the curre
   <img src="docs/images/infobar-condensed.png" width="720" alt="The condensed display in three sessions">
 </p>
 
-Your provider can also announce stream alerts (follow, sub, gifted sub, tip, bits, raid) and a timed activity, such as a
-voice effect. They take the place of the MMR, which comes back by itself. Each alert has its own color and icon.
+<a id="stream-alerts"></a>**Stream alerts.** They do not come by themselves: the plugin does not connect to Twitch or any other service. It shows the follows,
+subs, gifted subs, tips, bits and raids that a program of yours sends, in both modes. It can be your stream bot, through a
+small example program, or your own code. How to: **[docs/alerts.md](docs/alerts.md)**.
+
+This program can also announce a timed activity, such as a voice effect. Alerts and activities take the place of the MMR, which comes back by itself. Each alert has its own color and icon.
 Your name and the one of your channel points can be set in the settings.
 
 <p align="center">
@@ -114,7 +178,12 @@ Your name and the one of your channel points can be set in the settings.
 When the values are no longer up to date, the display is dimmed and a colored frame, with a notch at the top, tells why:
 
 - **Crossed-out cloud, “OFFLINE”:** your provider has not answered for three seconds. Check that it is running; the plugin reconnects by itself.
-- **Clock, “OUTDATED”:** your provider answers, but says that its values are old.
+- **Clock, “OUTDATED”:** your provider answers, but says that its values are old. Or, in automatic mode, the game does not write your MMR any more.
+
+Two other signs are not errors, and do not say the same thing:
+
+- **`~` before the rank:** in automatic mode, the rank and the division are always estimated from your MMR.
+- **Orange clock on the MMR:** a match has just ended, and its result will reach the MMR at your next search.
 
 Only the icon remains when room is short: in the condensed display, or with a very long account name.
 
@@ -122,10 +191,11 @@ Only the icon remains when room is short: in the condensed display, or with a ve
   <img src="docs/images/infobar-old.png" width="720" alt="The dimmed display with the OFFLINE notch, then with the OUTDATED notch">
 </p>
 
-**Rank emblems.** The plugin ships no Rocket League artwork. You choose a folder of your own, with one file per rank;
-without it, a simple emblem is drawn. File names: **[docs/emblems.md](docs/emblems.md)**.
+**Rank emblems.** The plugin has its own, made for it with the help of AI: they are not those of the game. You can also choose a folder of yours, with one file per rank.
+An example of an icon bank, available in January 2027: [the 23 official icons on Imgur](https://imgur.com/gallery/rocket-league-ranked-icons-high-resolution-g6TKVzw).
+These images belong to Psyonix and are not part of the plugin. How to name the files: **[docs/emblems.md](docs/emblems.md)**.
 
-**Intro.** When the provider starts, the keys can appear row by row, then your image shows in the Infobar. Off by default:
+**Intro.** When your program starts, be it a provider or an alert program, the keys can appear row by row, then your image shows in the Infobar. Off by default:
 **[docs/intro.md](docs/intro.md)**.
 
 ## Optional keys
@@ -159,12 +229,12 @@ choose it in the Stream Deck app, on the icon of the key. The plugin ships no so
 
 ## Connect your data
 
-A provider sends a JSON message, over WebSocket or HTTP:
+Only for the provider mode. A provider sends a JSON message, over WebSocket or HTTP:
 
 ```json
 {
   "protocol": "rl-mmr",
-  "version": "1.2",
+  "version": "1.3",
   "account": "MAIN",
   "playlist": "2s",
   "rank": { "id": "diamond_2", "division": 3 },
@@ -179,7 +249,7 @@ A provider sends a JSON message, over WebSocket or HTTP:
 
 ## Your feedback
 
-An idea, a bug, a provider to share, a trial on macOS? [Open an issue](../../issues/new).
+An idea, a bug, a provider to share? [Open an issue](../../issues/new).
 
 ## Support the project
 

@@ -1,15 +1,47 @@
 const TEXTS = {
   en: {
-    address: "Provider address",
+    mode: "Where your MMR comes from",
+    modeIntro: "The plugin shows what a program of yours sends to it. No program? The automatic mode reads your MMR by itself.",
+    modeAutomatic: "Automatic (nothing to install)",
+    modeProvider: "Provider (your program sends everything)",
+    modeHelp: {
+      automatic: {
+        good: ["Your real MMR, read in the log of the game on this computer", "Nothing to install, no account, no address"],
+        limits: [
+          "The result of a match shows after your next search starts, sometimes more than a minute later",
+          "Last match: start a search in the same playlist, then cancel it before a match is found",
+          "In a group, your MMR updates only when you are the leader",
+          "Search one playlist at a time",
+        ],
+      },
+      provider: {
+        good: ["Shows whatever it sends: MMR after each match, exact rank", "Can work when a friend leads the group"],
+        limits: ["A program to install or to write yourself", "As accurate and reliable as that program"],
+      },
+    },
+    estimatedHelp: "Always there: the rank and the division are estimated from your MMR.",
+    clockHelp: "After a match: its result is not in the MMR yet, it comes with your next search.",
+    accounts: "Names of your accounts (optional)",
+    accountsHelp: "8 characters at most for each. Without this, the start of your name in the game is shown.",
+    logPath: "Log of the game (optional)",
+    logPick: "Pick Launch.log…",
+    logHelp: "Found by itself in your Documents folder. The plugin only reads this file, and sends nothing.",
+    alerts: "Stream alerts (optional)",
+    provider: "Your provider",
+    alertsHelp: "Follows, subs, tips and raids do not come by themselves: the plugin does not connect to Twitch. Everything is ready to show them: plug in your program or WebSocket server that sends them. Guide: docs/alerts.md on GitHub.",
+    look: "Look",
+    introTitle: "Intro",
+    address: "Address of your program",
     poll: "Read every (seconds, 2 at least)",
     token: "Token (optional)",
     folder: "Emblem folder",
     pick: "Pick an emblem…",
     reload: "Reload",
-    pickHelp: "Pick any emblem of the folder, or paste the path of the folder.",
+    pickHelp: "Leave it empty for the emblems of the plugin. For yours, pick any emblem of the folder, or paste its path.",
     test: "Test the connection",
     testing: "Testing…",
     tested: "It works: ",
+    testedAlerts: "It works: alerts sent by this program will show.",
     noMmr: "no MMR yet",
     tests: {
       "bad-address": "Enter an address that starts with ws://, wss://, http:// or https://",
@@ -20,9 +52,13 @@ const TEXTS = {
     },
     demoStart: "See the demo",
     demoStop: "Stop the demo",
-    demoHelp: "The demo shows an invented MMR in the Infobar, with alerts. It needs no provider, and stops with the Stream Deck app.",
+    demoHelp: "The demo shows an invented MMR in the Infobar, with alerts. It stops with the Stream Deck app.",
     link: {
       demo: "Demo in progress: this MMR is invented.",
+      log: "MMR read in the log of the game",
+      "no-log": "Log of the game not found. Start Rocket League once, or pick the file below.",
+      "no-search": "Log found. Your MMR shows at your next ranked search.",
+      "unknown-log": "The log of the game does not hold the MMR any more. The game may have changed: look for a new version of the plugin.",
       unreachable: "Nothing answers at this address, trying again…",
       refused: "The provider answers with an error, trying again…",
       none: "No address yet",
@@ -45,8 +81,8 @@ const TEXTS = {
     session: "Show the session for (seconds, 3 at least)",
     streamerName: "Your streamer name (optional)",
     pointsName: "Name of your channel points (optional)",
-    namesHelp: "For the voice effects in the Infobar. Leave them empty to keep the names your provider sends.",
-    intro: "Play an intro when the provider starts",
+    namesHelp: "For the voice effects in the Infobar. Leave them empty to keep the names your program sends.",
+    intro: "Play an intro when your program starts",
     introHelp: "The keys of this plugin appear one row after the other. Keys whose image was chosen in the Stream Deck app stay as they are.",
     introPicture: "Infobar image during the intro (optional)",
     introPick: "Pick an image…",
@@ -61,16 +97,48 @@ const TEXTS = {
     unreadable: "cannot be used",
   },
   fr: {
-    address: "Adresse du fournisseur",
+    mode: "D’où vient ton MMR",
+    modeIntro: "Le plugin affiche ce qu’un programme à toi lui envoie. Pas de programme ? Le mode automatique lit ton MMR tout seul.",
+    modeAutomatic: "Automatique (rien à installer)",
+    modeProvider: "Fournisseur (ton programme envoie tout)",
+    modeHelp: {
+      automatic: {
+        good: ["Ton vrai MMR, lu dans le journal du jeu sur ce PC", "Rien à installer, ni compte, ni adresse"],
+        limits: [
+          "Le résultat d’un match s’affiche après le début de la recherche suivante, parfois plus d’une minute après",
+          "Dernier match : lance une recherche dans la même playlist, puis annule-la avant qu’une partie soit trouvée",
+          "En groupe, ton MMR se met à jour seulement si tu es le chef",
+          "Cherche une seule playlist à la fois",
+        ],
+      },
+      provider: {
+        good: ["Affiche ce qu’il envoie : MMR après chaque match, rang exact", "Peut marcher quand un ami est chef de groupe"],
+        limits: ["Un programme à installer ou à écrire toi-même", "Aussi exact et fiable que ce programme"],
+      },
+    },
+    estimatedHelp: "Toujours là : le rang et la division sont estimés d’après ton MMR.",
+    clockHelp: "Après un match : son résultat n’est pas encore dans le MMR, il arrive avec ta prochaine recherche.",
+    accounts: "Noms de tes comptes (facultatif)",
+    accountsHelp: "8 caractères au maximum pour chacun. Sinon, le début de ton nom en jeu s’affiche.",
+    logPath: "Journal du jeu (facultatif)",
+    logPick: "Choisir Launch.log…",
+    logHelp: "Trouvé tout seul dans ton dossier Documents. Le plugin ne fait que lire ce fichier et n’envoie rien.",
+    alerts: "Alertes de stream (facultatif)",
+    provider: "Ton fournisseur",
+    alertsHelp: "Les follows, subs, dons et raids n’arrivent pas tout seuls : le plugin ne se connecte pas à Twitch. Tout est prêt pour les afficher : branche ton programme ou ton serveur WebSocket qui les envoie. Guide : docs/alerts.md sur GitHub.",
+    look: "Apparence",
+    introTitle: "Intro",
+    address: "Adresse de ton programme",
     poll: "Lire toutes les (secondes, 2 au minimum)",
     token: "Jeton (facultatif)",
     folder: "Dossier d’emblèmes",
     pick: "Choisir un emblème…",
     reload: "Recharger",
-    pickHelp: "Choisis n’importe quel emblème du dossier, ou colle le chemin du dossier.",
+    pickHelp: "Laisse vide pour les emblèmes du plugin. Pour les tiens, choisis n’importe quel emblème du dossier, ou colle son chemin.",
     test: "Tester la connexion",
     testing: "Test en cours…",
     tested: "Tout marche : ",
+    testedAlerts: "Tout marche : les alertes de ce programme s’afficheront.",
     noMmr: "pas encore de MMR",
     tests: {
       "bad-address": "Entre une adresse qui commence par ws://, wss://, http:// ou https://",
@@ -81,9 +149,13 @@ const TEXTS = {
     },
     demoStart: "Voir la démo",
     demoStop: "Arrêter la démo",
-    demoHelp: "La démo affiche un MMR inventé sur l’Infobar, avec des alertes. Elle marche sans fournisseur et s’arrête avec l’application Stream Deck.",
+    demoHelp: "La démo affiche un MMR inventé sur l’Infobar, avec des alertes. Elle s’arrête avec l’application Stream Deck.",
     link: {
       demo: "Démo en cours : ce MMR est inventé.",
+      log: "MMR lu dans le journal du jeu",
+      "no-log": "Journal du jeu introuvable. Lance Rocket League une fois, ou choisis le fichier plus bas.",
+      "no-search": "Journal trouvé. Ton MMR s’affichera à ta prochaine recherche classée.",
+      "unknown-log": "Le journal du jeu ne contient plus le MMR. Le jeu a peut-être changé : cherche une nouvelle version du plugin.",
       unreachable: "Rien ne répond à cette adresse, nouvel essai…",
       refused: "Le fournisseur répond par une erreur, nouvel essai…",
       none: "Aucune adresse",
@@ -106,8 +178,8 @@ const TEXTS = {
     session: "Afficher la session pendant (secondes, 3 au minimum)",
     streamerName: "Ton nom de streamer (facultatif)",
     pointsName: "Nom de tes points de chaîne (facultatif)",
-    namesHelp: "Pour les effets de voix sur l’Infobar. Laisse vide pour garder les noms envoyés par ton fournisseur.",
-    intro: "Jouer une intro au démarrage du fournisseur",
+    namesHelp: "Pour les effets de voix sur l’Infobar. Laisse vide pour garder les noms envoyés par ton programme.",
+    intro: "Jouer une intro au démarrage de ton programme",
     introHelp: "Les touches de ce plugin apparaissent rangée par rangée. Celles dont l’image a été choisie dans l’application Stream Deck restent telles quelles.",
     introPicture: "Image de l’Infobar pendant l’intro (facultatif)",
     introPick: "Choisir une image…",
@@ -124,7 +196,7 @@ const TEXTS = {
 };
 
 const $ = (id) => document.getElementById(id);
-const FIELDS = ["url", "token", "pollSeconds", "emblemFolder", "sessionSeconds", "streamerName", "pointsName"];
+const FIELDS = ["logPath", "accounts", "url", "token", "pollSeconds", "emblemFolder", "sessionSeconds", "streamerName", "pointsName"];
 let text = TEXTS.en;
 let sendToPlugin = () => {};
 let demo = false;
@@ -141,6 +213,17 @@ function showTest(message, failed = false) {
 }
 
 function showDependent() {
+  const mode = $("mode").value;
+  for (const element of document.querySelectorAll(".provider, .automatic")) element.hidden = !element.classList.contains(mode);
+  const { good, limits } = text.modeHelp[mode];
+  $("modeHelp").replaceChildren(
+    ...[...good, ...limits].map((line, i) => {
+      const item = document.createElement("li");
+      item.classList.toggle("limit", i >= good.length);
+      item.textContent = line;
+      return item;
+    }),
+  );
   $("poll").hidden = !/^https?:/i.test($("url").value.trim());
   $("session").hidden = $("view").value === "condensed";
 }
@@ -157,6 +240,7 @@ function readFields() {
 function save() {
   const settings = readFields();
   const picture = $("introPicture").value.trim();
+  settings.mode = $("mode").value;
   settings.view = $("view").value;
   settings.intro = { enabled: $("introEnabled").checked, ...(picture && { picture }) };
   showDependent();
@@ -165,22 +249,31 @@ function save() {
 }
 
 const receive = {
+  "log-path"({ path }) {
+    $("logPath").placeholder = path;
+  },
   settings({ settings }) {
+    $("mode").value = settings.mode;
     for (const id of FIELDS) $(id).value = settings[id] ?? "";
     $("view").value = settings.view ?? "spread";
     $("introEnabled").checked = Boolean(settings.intro?.enabled);
     $("introPicture").value = settings.intro?.picture ?? "";
     showDependent();
   },
-  status({ link, problem, graphHidden }) {
+  status({ link, problem, graphHidden, program }) {
+    const state = program && (program.problem ?? program.link);
+    $("programStatus").hidden = !program;
+    $("programStatus").textContent = program ? (program.refusal ? text.problem + program.refusal : text.link[state]) : "";
+    $("programStatus").classList.toggle("warning", Boolean(program?.refusal) || ["lost", "bad-address", "unreachable", "refused"].includes(state));
     $("status").textContent = text.link[link];
-    $("status").classList.toggle("warning", ["lost", "bad-address", "unreachable", "refused"].includes(link));
+    $("status").classList.toggle("warning", ["lost", "bad-address", "unreachable", "refused", "no-log", "unknown-log"].includes(link));
     demo = link === "demo";
     $("demo").textContent = demo ? text.demoStop : text.demoStart;
     showWarning("problem", problem ? text.problem + problem : graphHidden ? text.graphHidden : null);
   },
   test({ result }) {
     $("test").disabled = false;
+    if (result.ok && result.alertsOnly) return showTest(text.testedAlerts);
     if (result.ok) {
       showTest(`${text.tested}${result.account} ${result.playlist}, ${result.mmr ?? text.noMmr}`);
       return;
@@ -222,18 +315,24 @@ function pickedPath(input) {
   return path;
 }
 
-for (const id of [...FIELDS, "view", "introEnabled", "introPicture"]) $(id).addEventListener("change", save);
+for (const id of [...FIELDS, "mode", "view", "introEnabled", "introPicture"]) $(id).addEventListener("change", save);
 $("demo").addEventListener("click", () => sendToPlugin({ type: "demo", on: !demo }));
 $("test").addEventListener("click", () => {
   $("test").disabled = true;
   showTest(text.testing);
-  sendToPlugin({ type: "test-provider", settings: readFields() });
+  sendToPlugin({ type: "test-provider", settings: { ...readFields(), mode: $("mode").value } });
 });
 $("playIntro").addEventListener("click", () => sendToPlugin({ type: "play-intro" }));
 $("introFile").addEventListener("change", ({ target }) => {
   const path = pickedPath(target);
   if (!path) return;
   $("introPicture").value = path;
+  save();
+});
+$("logFile").addEventListener("change", ({ target }) => {
+  const path = pickedPath(target);
+  if (!path) return;
+  $("logPath").value = path;
   save();
 });
 $("reload").addEventListener("click", () => sendToPlugin({ type: "reload-emblems" }));

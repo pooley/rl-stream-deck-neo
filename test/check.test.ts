@@ -68,3 +68,11 @@ test("the demo sends valid messages, with alerts and an activity", async (t) => 
     assert.ok(snapshots.at(-1)!.activity);
   }
 });
+
+test("a program that only sends alerts is enough when the MMR comes from elsewhere", async (t) => {
+  const alerts = JSON.stringify({ protocol: "rl-mmr", version: "1.3", alerts: [] });
+  const host = await serve(t, (_, response) => response.end(alerts));
+  assert.deepEqual(await checkProvider({ url: `http://${host}` }, 500, true), { ok: true, alertsOnly: true });
+  const result = await checkProvider({ url: `http://${host}` }, 500);
+  assert.ok(!result.ok && result.reason === "invalid");
+});

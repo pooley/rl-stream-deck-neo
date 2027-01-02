@@ -1,5 +1,6 @@
 /** Runs the built plugin against a stand-in for the Stream Deck app and a real provider. */
 import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { readFileSync } from "node:fs";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
@@ -29,7 +30,7 @@ test("the built plugin displays what the provider sends", { timeout: 20_000 }, a
     provider.close();
   });
   const url = `ws://127.0.0.1:${portOf(provider)}`;
-  const { deck, waitFor } = await startPlugin(t);
+  const { deck, waitFor } = await startPlugin(t, { mode: "provider" });
 
   deck.send(JSON.stringify({
     event: "willAppear",
@@ -53,9 +54,9 @@ test("the built plugin displays what the provider sends", { timeout: 20_000 }, a
   fromPanel({ type: "ready" });
   await toPanel("settings", () => true);
   await toPanel("status", ({ link }) => link === "none");
-  fromPanel({ type: "save", settings: { url: "127.0.0.1" } });
+  fromPanel({ type: "save", settings: { mode: "provider", url: "127.0.0.1" } });
   await toPanel("status", ({ link }) => link === "bad-address");
-  fromPanel({ type: "save", settings: { url } });
+  fromPanel({ type: "save", settings: { mode: "provider", url } });
   await waitFor((c) => c.event === "setGlobalSettings" && c.payload?.url === url);
   await toPanel("status", ({ link }) => link === "connected");
 
@@ -356,8 +357,29 @@ test("a provider that starts plays the intro: the keys from black, the picture, 
   assert.ok(shown[first]?.payload?.["page-mmr"].opacity < 1);
 });
 
+test("without a provider, reads the MMR in the log of the game, with the emblems of the plugin", { timeout: 20_000 }, async (t) => {
+  const folder = await mkdtemp(join(tmpdir(), "log-"));
+  t.after(() => rm(folder, { recursive: true }));
+  const logPath = join(folder, "Launch.log");
+  const { waitFor, send } = await startPlugin(t, { logPath });
+  const panel = { action: "com.pooley.rl-stream-deck-neo.mmr", context: "infobar", device: "neo" };
+  send({ event: "willAppear", ...panel, payload: { controller: "Neo", coordinates: { column: 0, row: 0 }, isInMultiAction: false, resources: {}, settings: {} } });
+  send({ event: "propertyInspectorDidAppear", ...panel });
+  await waitFor((c) => c.event === "setFeedback" && c.payload?.message?.value === "Game log not found");
+  await writeFile(logPath, [
+    "Log: Log file open, 30/09/2026 17:03:55",
+    "[0037.70] Matchmaking: Pre-divide PartyLeaderMMR: 40.9274",
+    "[0037.70] Matchmaking: StartMatchmaking at 2026-09-30 15:04:32 in EU5 for playlists 13 on game server ",
+    "",
+  ].join("\r\n"));
+  const page = await waitFor((c) => c.event === "setFeedback" && shows(c.payload?.["page-mmr"], drawn("919", 27, 700)));
+  assert.ok(shows(page.payload?.["page-mmr"], drawn("~DIAM 2", 14.5, 800)));
+  await waitFor((c) => c.event === "setFeedback" && shows(c.payload?.["page-emblem"], "data:image/png;base64,"));
+  await waitFor((c) => c.event === "sendToPropertyInspector" && c.payload?.type === "status" && c.payload.link === "log");
+});
+
 test("the demo runs in the Infobar without any provider, and a new address ends it", { timeout: 20_000 }, async (t) => {
-  const { commands, waitFor, send } = await startPlugin(t);
+  const { commands, waitFor, send } = await startPlugin(t, { mode: "provider" });
   const panel = { action: "com.pooley.rl-stream-deck-neo.mmr", context: "infobar", device: "neo" };
   send({ event: "willAppear", ...panel, payload: { controller: "Neo", coordinates: { column: 0, row: 0 }, isInMultiAction: false, resources: {}, settings: {} } });
   send({ event: "propertyInspectorDidAppear", ...panel });
@@ -383,4 +405,27 @@ test("the demo runs in the Infobar without any provider, and a new address ends 
   assert.equal(answer.payload?.result.reason, "unreachable");
   // Neither OBS nor any key is needed.
   assert.equal(commands.some((c) => c.event === "setImage"), false);
+});
+
+test("in automatic mode, the alerts of the example program show over the MMR of the log", { timeout: 20_000 }, async (t) => {
+  const program = spawn(process.execPath, ["examples/alerts.ts", "0"], { cwd: fileURLToPath(new URL("..", import.meta.url)), stdio: ["ignore", "pipe", "inherit"] });
+  const folder = await mkdtemp(join(tmpdir(), "log-"));
+  t.after(async () => {
+    program.kill();
+    await rm(folder, { recursive: true });
+  });
+  const [line] = await once(program.stdout, "data");
+  const port = /127\.0\.0\.1:(\d+)/.exec(String(line))![1];
+  const { waitFor, send } = await startPlugin(t, { mode: "automatic", logPath: join(folder, "Launch.log"), url: `ws://127.0.0.1:${port}` });
+  const panel = { action: "com.pooley.rl-stream-deck-neo.mmr", context: "infobar", device: "neo" };
+  send({ event: "willAppear", ...panel, payload: { controller: "Neo", coordinates: { column: 0, row: 0 }, isInMultiAction: false, resources: {}, settings: {} } });
+  send({ event: "propertyInspectorDidAppear", ...panel });
+  send({ event: "sendToPlugin", ...panel, payload: { type: "ready" } });
+  await waitFor((c) => c.event === "sendToPropertyInspector" && c.payload?.type === "status" && c.payload.program?.link === "connected");
+
+  const call = (query: string, headers = {}) => fetch(`http://127.0.0.1:${port}/alert?${query}`, { headers });
+  assert.equal((await call("type=nothing&user=A")).status, 400);
+  assert.equal((await call("type=follow&user=A", { Origin: "https://example.com" })).status, 403);
+  assert.equal((await call("type=raid&user=Viewer_34&amount=42")).status, 200);
+  await waitFor((c) => c.event === "setFeedback" && c.payload?.["alert-back"]?.enabled);
 });

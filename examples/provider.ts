@@ -29,7 +29,7 @@ function snapshot(): string {
   alerts = alerts.filter(({ sentAt }) => Date.now() - sentAt < 30_000);
   return JSON.stringify({
     protocol: "rl-mmr",
-    version: "1.2",
+    version: "1.3",
     updatedAt: new Date().toISOString(),
     account: "DEMO",
     playlist: "2s",

@@ -32,6 +32,11 @@
       "type": "boolean",
       "default": false
     },
+    "pending": {
+      "description": "Since 1.3. True when a match has ended and its result is not known yet.",
+      "type": "boolean",
+      "default": false
+    },
     "account": {
       "description": "Account name, displayed as is.",
       "type": "string",
@@ -90,6 +95,11 @@
           ],
           "minimum": 1,
           "maximum": 4
+        },
+        "estimated": {
+          "description": "Since 1.3. True when the rank is worked out from the MMR rather than given by the game: a ~ is shown before it.",
+          "type": "boolean",
+          "default": false
         }
       }
     },

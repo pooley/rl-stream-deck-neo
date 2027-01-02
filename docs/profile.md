@@ -8,7 +8,7 @@ Install the plugin first, then open `rl-neo-example.streamDeckProfile` from the 
 
 | Keys | What they need |
 |---|---|
-| Infobar | The address of your provider, or the demo. See [Configuration](configuration.md) |
+| Infobar | Nothing in automatic mode, or the address of your provider. See [Configuration](configuration.md) |
 | Sounds | The connection to OBS, once, and a folder for each key. See [SFX](sfx.md) |
 | MIC | The address of your server. Until then, the key shows NO MIC. See [Microphone](microphone.md) |
 | Scenes and CLIP | The address of your program: `http://127.0.0.1:3000` is only an example. See below |

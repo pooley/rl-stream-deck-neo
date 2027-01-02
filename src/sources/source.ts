@@ -1,5 +1,8 @@
-/** Why an attempt failed. `refused`: something answered, with an error. */
-export type SourceProblem = "unreachable" | "refused";
+/**
+ * Why nothing comes. From a provider, `refused`: something answered, with an error. From the log of the game: the file does not
+ * exist, holds no ranked search yet, or does not hold the MMR any more.
+ */
+export type SourceProblem = "unreachable" | "refused" | "no-log" | "no-search" | "unknown-log";
 
 /** Receives what a source reads. The source knows nothing about the message content. */
 export interface SourceListener {

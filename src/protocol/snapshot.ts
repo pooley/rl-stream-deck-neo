@@ -19,9 +19,12 @@ const UTC_DATE =
 export interface Snapshot {
   updatedAt: string | null;
   stale: boolean;
+  /** A match has ended and its result is not known yet: the values are those before it. */
+  pending: boolean;
   account: string;
   playlist: string;
-  rank: { id: RankId; division: number | null } | null;
+  /** `estimated`: worked out from the MMR rather than given by the game. */
+  rank: { id: RankId; division: number | null; estimated: boolean } | null;
   mmr: number | null;
   session: {
     /** Current MMR minus the MMR at the start of the session. */
@@ -139,7 +142,9 @@ function readRank(value: unknown): Snapshot["rank"] {
   if (!isRankId(rank.id)) throw invalid("rank.id", "a standard rank id");
   const division = optionalInteger(rank.division, "rank.division", 1, 4);
   const hasDivisions = rank.id !== "unranked" && rank.id !== "supersonic_legend";
-  return { id: rank.id, division: hasDivisions ? division : null };
+  const { estimated = false } = rank;
+  if (typeof estimated !== "boolean") throw invalid("rank.estimated", "a boolean");
+  return { id: rank.id, division: hasDivisions ? division : null, estimated };
 }
 
 function readSession(value: unknown): Snapshot["session"] {
@@ -205,12 +210,14 @@ function readAlerts(value: unknown): Alert[] {
 function readSnapshot(value: unknown): Snapshot {
   const message = object(value, "");
   checkHeader(message);
-  const { updatedAt, stale } = message;
+  const { updatedAt, stale, pending } = message;
   if (stale !== undefined && typeof stale !== "boolean") throw invalid("stale", "a boolean");
+  if (pending !== undefined && typeof pending !== "boolean") throw invalid("pending", "a boolean");
   if (message.mmr === undefined) throw invalid("mmr", "present, null when unknown");
   return {
     updatedAt: updatedAt == null ? null : date(updatedAt, "updatedAt"),
     stale: stale ?? false,
+    pending: pending ?? false,
     account: label(message.account, "account"),
     playlist: label(message.playlist, "playlist"),
     rank: readRank(message.rank),
@@ -221,13 +228,15 @@ function readSnapshot(value: unknown): Snapshot {
   };
 }
 
+export type Extras = Pick<Snapshot, "activity" | "alerts">;
+export type ExtrasResult = { ok: true; extras: Extras } | Extract<ParseResult, { ok: false }>;
+
 /** The graph is only trustworthy when its last point is the current MMR. */
 export function hasConsistentHistory({ mmr, session }: Snapshot): boolean {
   return session.history.length === 0 || session.history.at(-1) === mmr;
 }
 
-/** Validates one message. An invalid message is rejected as a whole. */
-export function parseSnapshot(text: string): ParseResult {
+function parse<Result>(text: string, read: (value: unknown) => Result): Result | Extract<ParseResult, { ok: false }> {
   let value: unknown;
   try {
     value = JSON.parse(text);
@@ -235,10 +244,26 @@ export function parseSnapshot(text: string): ParseResult {
     return { ok: false, code: "invalid-json", path: "", message: "message is not valid JSON" };
   }
   try {
-    const snapshot = readSnapshot(value);
-    return { ok: true, snapshot, warnings: hasConsistentHistory(snapshot) ? [] : ["history-mismatch"] };
+    return read(value);
   } catch (error) {
     if (!(error instanceof Rejection)) throw error;
     return { ok: false, code: error.code, path: error.path, message: error.message };
   }
+}
+
+/** Validates one message. An invalid message is rejected as a whole. */
+export function parseSnapshot(text: string): ParseResult {
+  return parse<ParseResult>(text, (value) => {
+    const snapshot = readSnapshot(value);
+    return { ok: true, snapshot, warnings: hasConsistentHistory(snapshot) ? [] : ["history-mismatch"] };
+  });
+}
+
+/** Only the alerts and the activity, for a program that does not give the MMR: the rest can be missing, and is not read. */
+export function parseExtras(text: string): ExtrasResult {
+  return parse<ExtrasResult>(text, (value) => {
+    const message = object(value, "");
+    checkHeader(message);
+    return { ok: true, extras: { activity: readActivity(message.activity), alerts: readAlerts(message.alerts) } };
+  });
 }

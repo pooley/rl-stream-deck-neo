@@ -17,8 +17,8 @@ const CHARACTERS = {
   500: [...range(0x20, 0x7e), ..."£¥€"],
   // Account and playlist: any name in a western European language.
   600: [...range(0x20, 0x7e), ...range(0xa1, 0xff)],
-  700: [..."0123456789+−–"],
-  800: [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ 0123456789"],
+  700: [..."0123456789+−–~"],
+  800: [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ 0123456789~"],
 };
 
 /** Relative commands, so that a line of text is one path: "m" + position + glyph, for each glyph. */

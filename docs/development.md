@@ -14,6 +14,7 @@ To work in the Stream Deck app, build the plugin, run `npx streamdeck dev` and `
 | `src/emblems/` | Reading of the emblem folder |
 | `com.pooley.rl-stream-deck-neo.sdPlugin/` | What gets installed |
 | `src/sources/` | Connections to a provider, their test and the demo |
+| `src/sources/game-log/` | Automatic mode: finds and follows the log of the game, then works out the session and the rank |
 | `src/keys/` | Images chosen for the keys |
 | `src/button/` | Requests sent by the button |
 | `src/microphone/` | Requests, drawing and transitions of the microphone key |
@@ -21,7 +22,7 @@ To work in the Stream Deck app, build the plugin, run `npx streamdeck dev` and `
 | `src/state/` | What to display, depending on the data and the connection |
 | `src/actions/` | The only code tied to the Stream Deck SDK, with `src/plugin.ts` |
 | `src/intro/` | Fade of the keys and images of the intro |
-| `examples/` | Demo provider, and a switch for the Request Button |
+| `examples/` | Demo provider, a program that sends alerts, and a switch for the Request Button |
 | `tools/` | Preview, example profile, images and leveling of the sounds |
 | `test/` | Tests |
 | `docs/` | Documentation |

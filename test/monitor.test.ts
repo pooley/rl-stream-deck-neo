@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import type { Display } from "../src/render/feedback.ts";
 import type { SourceListener } from "../src/sources/source.ts";
 import { CUT_DELAY, Monitor } from "../src/state/monitor.ts";
 
@@ -217,4 +218,46 @@ test("shows the session for a moment after each match, once the new MMR has been
   send({ account: "ALT" });
   assert.equal(at(55), "snapshot", "everything is on one page");
   assert.ok(monitor.display.kind === "snapshot" && monitor.display.condensed);
+});
+
+test("a program gives its alerts and activities whatever the source of the MMR", (t) => {
+  const start = Date.parse("2026-01-31T18:30:00Z");
+  t.mock.timers.enable({ apis: ["Date"], now: start });
+  const monitor = new Monitor(() => {});
+  const listeners: SourceListener[] = [];
+  const source = () => ({ start: (l: SourceListener) => void listeners.push(l), stop: () => {} });
+  monitor.setSource(source(), source());
+  const [log, program] = listeners as [SourceListener, SourceListener];
+  const send = (more: object) => program.onMessage(JSON.stringify({ protocol: "rl-mmr", version: "1.3", ...more }));
+  const shown = (): Display => monitor.display;
+  const alerts = [{ id: "a", type: "follow", user: "Viewer_34", seconds: 8 }];
+  assert.equal(monitor.programStatus.link, "connecting");
+  log.onFailure("no-search");
+
+  // Before any MMR.
+  send({ alerts });
+  assert.equal(monitor.programStatus.link, "connected");
+  const first = shown();
+  assert.ok(first.kind === "alert" && first.under.kind === "message" && first.under.id === "no-search");
+  t.mock.timers.setTime(start + 8_000);
+  assert.equal(shown().kind, "message");
+
+  // The messages of the log neither bring the alert back nor end the activity.
+  log.onMessage(example("valid/full"));
+  send({ alerts });
+  assert.equal(shown().kind, "snapshot");
+  const { activity } = JSON.parse(example("valid/activity"));
+  send({ activity });
+  log.onMessage(example("valid/full"));
+  assert.equal(shown().kind, "activity");
+
+  // The program closes: the MMR does not depend on it.
+  t.mock.timers.setTime(start + 60_000);
+  program.onDown();
+  assert.equal(monitor.programStatus.link, "lost");
+  const last = shown();
+  assert.ok(last.kind === "snapshot" && !last.linkLost);
+  send({ alerts: [{ id: "b" }] });
+  assert.match(monitor.programStatus.refusal ?? "", /alerts\[0\]/);
+  assert.equal(shown().kind, "snapshot");
 });

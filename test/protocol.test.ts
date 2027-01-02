@@ -27,8 +27,10 @@ const REJECTED_FIELD: Record<string, string> = {
   "mmr-out-of-range": "mmr",
   "unknown-rank": "rank.id",
   "division-out-of-range": "rank.division",
+  "estimated-as-text": "rank.estimated",
   "date-not-utc": "updatedAt",
   "stale-as-text": "stale",
+  "pending-as-text": "pending",
   "negative-wins": "session.wins",
   "history-with-gap": "session.history[1]",
   "history-too-long": "session.history",
@@ -78,6 +80,7 @@ test("fills missing optional fields and drops unknown ones", () => {
   assert.deepEqual(result.snapshot, {
     updatedAt: null,
     stale: false,
+    pending: false,
     account: "MAIN",
     playlist: "2s",
     rank: null,
@@ -111,7 +114,7 @@ test("ignores the division of ranks that have none", () => {
     '{"protocol":"rl-mmr","version":"1.0","account":"A","playlist":"1s","mmr":1900,"rank":{"id":"supersonic_legend","division":1}}',
   );
   assert.ok(result.ok);
-  assert.deepEqual(result.snapshot.rank, { id: "supersonic_legend", division: null });
+  assert.deepEqual(result.snapshot.rank, { id: "supersonic_legend", division: null, estimated: false });
 });
 
 test("the schema and the plugin know the same 23 ranks", () => {

@@ -1,8 +1,8 @@
 # Intro
 
-When your provider starts, the keys of the plugin can appear one row after the other. The Infobar then shows an image of your own, before the usual display fades in.
+When your program starts, the provider of your MMR or the one that sends your [alerts](alerts.md), the keys of the plugin can appear one row after the other. The Infobar then shows an image of your own, before the usual display fades in.
 
-It is off by default. Open the settings of the **MMR** action, check **Play an intro when the provider starts**, then use **Play now** to try it.
+It is off by default. Open the settings of the **MMR** action, check **Play an intro when your program starts**, then use **Play now** to try it.
 
 ## When it plays
 

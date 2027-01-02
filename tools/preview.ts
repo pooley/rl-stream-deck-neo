@@ -37,7 +37,7 @@ function snapshot(
   const mmr = history.at(-1)!;
   const lastDelta = history.length > 1 ? mmr - history.at(-2)! : null;
   return {
-    updatedAt: null, stale: false, account, playlist, rank: { id, division }, mmr,
+    updatedAt: null, stale: false, pending: false, account, playlist, rank: { id, division, estimated: false }, mmr,
     session: { delta: mmr - history[0]!, lastDelta, wins, losses, history },
     activity: null,
     alerts: [],
@@ -91,6 +91,11 @@ const states: Record<string, Display> = {
   "Old values, second page": session(snapshot("supersonic_legend", null, "MAIN", "3s", losses, 12, 18, { stale: true })),
   "Old values, second page coming in": session(snapshot("champion_1", 2, "ALT", "3s", gains, 9, 3, { stale: true }), 400),
   "Old values, condensed": condensed(snapshot("champion_1", 2, "ALT", "3s", gains, 9, 3, { stale: true })),
+  "Result awaited": display(snapshot("champion_1", 2, "ALT", "3s", gains, 9, 3, { pending: true })),
+  "Result awaited, longest values": display(snapshot("supersonic_legend", null, "MAIN", "3s", losses, 12, 18, { pending: true })),
+  "Result awaited, long name": display(snapshot("unranked", null, "SECONDARY", "snowday", gains, 9, 3, { pending: true })),
+  "Result awaited, condensed": condensed(snapshot("champion_1", 2, "ALT", "3s", gains, 9, 3, { pending: true })),
+  "Result awaited, condensed, longest values": condensed(snapshot("supersonic_legend", null, "MAIN", "3s", losses, 12, 18, { pending: true })),
   "Unknown MMR": display({ ...snapshot("unranked", null, "ALT", "1s", [0], 2, 1), mmr: null }),
   "Activity": {
     kind: "activity", timeLeft: 38_000, frame: 3, rank: "champion_1",

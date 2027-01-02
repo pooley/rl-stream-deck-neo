@@ -1,6 +1,8 @@
 # Rank emblems
 
-The plugin reads emblems from a folder you choose. It never writes to it, and it includes no Rocket League artwork.
+The plugin comes with its own 23 emblems, made for it with the help of an AI image generator, then traced as vectors. They are not the artwork of the game. To use others, choose a folder of yours in the settings. The plugin never writes to it.
+
+An example of an icon bank, available in January 2027: [the 23 official icons on Imgur](https://imgur.com/gallery/rocket-league-ranked-icons-high-resolution-g6TKVzw). These images belong to Psyonix and are not part of this plugin. Rename the files as below.
 
 ## File names
 

@@ -9,10 +9,16 @@ import type { ObsSettings } from "./sfx/obs.ts";
 import type { SfxCheck } from "./sfx/check.ts";
 import type { ProviderCheck } from "./sources/check.ts";
 import type { SourceProblem } from "./sources/source.ts";
-import type { Link } from "./state/monitor.ts";
+import type { Link, ProgramStatus } from "./state/monitor.ts";
 
 /** Shared by every action. Global settings are not part of exported profiles, so the token stays private. */
 export type Settings = {
+  /** Where the MMR comes from: the log of the game, or a provider. See `modeOf`. */
+  mode?: "automatic" | "provider";
+  /** Launch.log, when it is not in the Documents folder. */
+  logPath?: string;
+  /** "GameName = MAIN, OtherName = ALT" */
+  accounts?: string;
   url?: string;
   token?: string;
   pollSeconds?: number;
@@ -26,6 +32,9 @@ export type Settings = {
   obs?: ObsSettings;
   intro?: IntroSettings;
 };
+
+/** Before the choice existed, an address meant a provider: it still does. */
+export const modeOf = ({ mode, url }: Settings): "automatic" | "provider" => mode ?? (url ? "provider" : "automatic");
 
 export type PanelRequest =
   | { type: "ready" }
@@ -43,13 +52,23 @@ function send(message: JsonObject): void {
 }
 
 export function sendSettings(settings: Settings): void {
-  send({ type: "settings", settings });
+  send({ type: "settings", settings: { ...settings, mode: modeOf(settings) } });
 }
 
-export function sendStatus(link: Link | SourceProblem | "bad-address" | "demo", result: ParseResult | null): void {
+/** Where the log of the game should be on this computer. */
+export function sendLogPath(path: string): void {
+  send({ type: "log-path", path });
+}
+
+export function sendStatus(
+  link: Link | SourceProblem | "bad-address" | "demo" | "log",
+  result: ParseResult | null,
+  /** The program that only sends alerts, when there is one. */
+  program: (Omit<ProgramStatus, "link"> & { link: Link | "bad-address" }) | null,
+): void {
   const problem = result && !result.ok ? result.message : null;
   const graphHidden = Boolean(result?.ok && result.warnings.includes("history-mismatch"));
-  send({ type: "status", link, problem, graphHidden });
+  send({ type: "status", link, problem, graphHidden, program: program && { ...program } });
 }
 
 export function sendTest(result: ProviderCheck | SfxCheck): void {

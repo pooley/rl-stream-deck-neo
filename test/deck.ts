@@ -17,7 +17,7 @@ interface Command {
   payload?: Record<string, any>;
 }
 
-export async function startPlugin(t: TestContext) {
+export async function startPlugin(t: TestContext, settings: object = {}) {
   const app = new WebSocketServer({ host: "127.0.0.1", port: 0 });
   await once(app, "listening");
 
@@ -26,7 +26,7 @@ export async function startPlugin(t: TestContext) {
     colors: {},
     devicePixelRatio: 1,
     devices: [{ id: "neo", name: "Neo", size: { columns: 4, rows: 2 }, type: 9 }],
-    plugin: { uuid: "com.pooley.rl-stream-deck-neo", version: "0.2.2.0" },
+    plugin: { uuid: "com.pooley.rl-stream-deck-neo", version: "0.3.0.0" },
   };
   const plugin = spawn(
     process.execPath,
@@ -45,7 +45,7 @@ export async function startPlugin(t: TestContext) {
     const command: Command = JSON.parse(data.toString());
     commands.push(command);
     if (command.event === "getGlobalSettings") {
-      deck.send(JSON.stringify({ event: "didReceiveGlobalSettings", id: command.id, payload: { settings: {} } }));
+      deck.send(JSON.stringify({ event: "didReceiveGlobalSettings", id: command.id, payload: { settings } }));
     }
   });
   const waitFor = async (match: (command: Command) => boolean): Promise<Command> => {

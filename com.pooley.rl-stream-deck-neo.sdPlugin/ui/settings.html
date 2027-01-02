@@ -7,25 +7,62 @@
     <script src="settings.js" defer></script>
   </head>
   <body>
-    <label for="url" data-text="address"></label>
-    <input id="url" type="text" spellcheck="false" placeholder="ws://127.0.0.1:8765" />
+    <p data-text="modeIntro"></p>
+    <label for="mode" data-text="mode"></label>
+    <select id="mode">
+      <option value="automatic" data-text="modeAutomatic"></option>
+      <option value="provider" data-text="modeProvider"></option>
+    </select>
+    <ul id="modeHelp"></ul>
+    <div class="automatic signs">
+      <b aria-hidden="true">~</b>
+      <span data-text="estimatedHelp"></span>
+      <svg viewBox="0 0 15 15" aria-hidden="true"><circle cx="7.5" cy="7.5" r="7.5" fill="#ffb52e" /><path d="M7.5 3.4V7.9L10.6 10" fill="none" stroke="#000" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+      <span data-text="clockHelp"></span>
+    </div>
     <p id="status" role="status"></p>
     <p id="problem" class="warning" hidden></p>
     <div class="buttons">
-      <button id="test" type="button" data-text="test"></button>
       <button id="demo" type="button" data-text="demoStart"></button>
     </div>
-    <p id="testResult" role="status" hidden></p>
     <p data-text="demoHelp"></p>
 
+    <div class="automatic">
+      <label for="accounts" data-text="accounts"></label>
+      <input id="accounts" type="text" spellcheck="false" placeholder="GameName = MAIN, OtherName = ALT" />
+      <p data-text="accountsHelp"></p>
+      <label for="logPath" data-text="logPath"></label>
+      <input id="logPath" type="text" spellcheck="false" />
+      <div class="buttons">
+        <label class="button" for="logFile" data-text="logPick"></label>
+        <input id="logFile" type="file" accept=".log" />
+      </div>
+      <p data-text="logHelp"></p>
+    </div>
+
+    <h2 class="automatic" data-text="alerts"></h2>
+    <h2 class="provider" data-text="provider"></h2>
+    <p data-text="alertsHelp"></p>
+    <label for="url" data-text="address"></label>
+    <input id="url" type="text" spellcheck="false" placeholder="ws://127.0.0.1:8765" />
+    <p id="programStatus" role="status" hidden></p>
+    <div class="buttons">
+      <button id="test" type="button" data-text="test"></button>
+    </div>
+    <p id="testResult" role="status" hidden></p>
     <div id="poll" hidden>
       <label for="pollSeconds" data-text="poll"></label>
       <input id="pollSeconds" type="number" min="2" step="1" placeholder="5" />
     </div>
-
     <label for="token" data-text="token"></label>
     <input id="token" type="password" autocomplete="off" />
+    <label for="streamerName" data-text="streamerName"></label>
+    <input id="streamerName" type="text" spellcheck="false" maxlength="20" placeholder="Streamer" />
+    <label for="pointsName" data-text="pointsName"></label>
+    <input id="pointsName" type="text" spellcheck="false" maxlength="20" placeholder="Points" />
+    <p data-text="namesHelp"></p>
 
+    <h2 data-text="look"></h2>
     <label for="emblemFolder" data-text="folder"></label>
     <input id="emblemFolder" type="text" spellcheck="false" />
     <div class="buttons">
@@ -48,12 +85,7 @@
       <input id="sessionSeconds" type="number" min="3" max="60" step="1" placeholder="10" />
     </div>
 
-    <label for="streamerName" data-text="streamerName"></label>
-    <input id="streamerName" type="text" spellcheck="false" maxlength="20" placeholder="Streamer" />
-    <label for="pointsName" data-text="pointsName"></label>
-    <input id="pointsName" type="text" spellcheck="false" maxlength="20" placeholder="Points" />
-    <p data-text="namesHelp"></p>
-
+    <h2 data-text="introTitle"></h2>
     <label class="check"><input id="introEnabled" type="checkbox" /> <span data-text="intro"></span></label>
     <p data-text="introHelp"></p>
     <label for="introPicture" data-text="introPicture"></label>

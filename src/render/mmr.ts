@@ -219,20 +219,24 @@ export function mmrPicture(snapshot: Snapshot, { mmr: move, outline: way }: Turn
   const bottom: string[] = [];
 
   const context = contextOf(snapshot);
-  const name = rank ? rankName(rank.id) : null;
+  const name = rank ? (rank.estimated ? "~" : "") + rankName(rank.id) : null;
   // The rank takes the place of a missing division. Without a rank, the context is centred.
   const wide = rank?.division === null;
   if (canWrite(context, 600)) {
     left.push(write(context, LEFT, !name ? 28 : wide ? 16 : 14, { size: 9, weight: 600, color: "#c9c9d2", spacing: 0.5 }));
   }
   if (name && rank) {
-    left.push(write(name, LEFT, wide ? 36 : 29, { size: wide && name.length <= 5 ? 18 : 14.5, weight: 800, color: "#ffffff" }));
+    left.push(write(name, LEFT, wide ? 36 : 29, { size: wide && rankName(rank.id).length <= 5 ? 18 : 14.5, weight: 800, color: "#ffffff" }));
     if (rank.division !== null) left.push(write(`DIV ${rank.division}`, LEFT, 41.5, { size: 10, weight: 600, color: "#ffffff" }));
   }
 
   const value = mmr === null ? "–" : String(mmr);
   const large = { size: 27, weight: 700 } as const;
-  right.push(write(value, RIGHT, 26, { ...large, color: "#ffffff", anchor: "end" }));
+  const waits = snapshot.pending && !notched;
+  // The number moves aside for its badge.
+  const end = waits ? RIGHT - 6 : RIGHT;
+  right.push(write(value, end, 26, { ...large, color: "#ffffff", anchor: "end" }));
+  if (waits) right.push(clockBadge(224, 7.5, 13));
 
   if (session.lastDelta !== null) {
     // The triangle is above the number for a gain, below it for a loss: the direction reads without the color.
@@ -241,7 +245,7 @@ export function mmrPicture(snapshot: Snapshot, { mmr: move, outline: way }: Turn
     const number = String(Math.abs(lastDelta));
     const width = measure(number, style);
     // Under the notch, there is only room for one line: the triangle is beside the number.
-    const x = RIGHT - measure(value, large) - 4 - (notched ? width : Math.max(9, width)) / 2;
+    const x = end - measure(value, large) - 4 - (notched ? width : Math.max(9, width)) / 2;
     right.push(write(number, x, notched ? 28.5 : lastDelta === 0 ? 22 : lastDelta > 0 ? 26 : 18, style));
     if (lastDelta !== 0) {
       const triangle = lastDelta > 0 ? "M0 6H9L4.5 0Z" : "M0 0H9L4.5 6Z";
@@ -352,6 +356,20 @@ export function pageNotch(sign: OldSign, text: string, snapshot: Snapshot): stri
   if (left < end + 6) return smallNotch(sign, Math.round(Math.max(104, end + 6)));
   return notch(sign, left, width, text);
 }
+
+/**
+ * A badge on the corner of the MMR: the result of the last match is not in it yet. Nothing is wrong. It is full, an outline is
+ * hard to see on a Neo, and a black edge parts it from the number.
+ */
+function clockBadge(x: number, y: number, size: number): string {
+  return (
+    `<g transform="translate(${x} ${y}) scale(${(size / 15).toFixed(3)})"><circle r="9.2" fill="#000000"/><circle r="7.5" fill="#ffb52e"/>` +
+    `<path d="M0 -4.1V0.4L3.1 2.5" fill="none" stroke="#000000" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g>`
+  );
+}
+
+/** The badge of the condensed page, between the playlist and the change of the last match. */
+export const condensedBadge = (): string => svg(232, 50, clockBadge(100, 18.8, 11));
 
 /** The page shown for a moment after a match: the session, with room for its graph. */
 export function sessionPicture({ rank, mmr, session }: Snapshot, turn: Turn = SESSION, notched = false): string {

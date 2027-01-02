@@ -79,7 +79,7 @@ export class DemoSource implements Source {
     this.#alerts = this.#alerts.filter(({ sentAt }) => Date.now() - sentAt < ALERT_LIFE);
     return JSON.stringify({
       protocol: "rl-mmr",
-      version: "1.2",
+      version: "1.3",
       account: "DEMO",
       playlist: "2s",
       rank: { id: "champion_1", division: 2 },

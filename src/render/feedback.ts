@@ -14,7 +14,7 @@ import {
   voiceIcon,
   type OldSign,
 } from "./images.ts";
-import { changeColor, contextOf, mmrPicture, pageNotch, rankPicture, sessionPicture, signed, smallNotch, turnOf } from "./mmr.ts";
+import { changeColor, contextOf, mmrPicture, pageNotch, rankPicture, sessionPicture, signed, smallNotch, turnOf, condensedBadge } from "./mmr.ts";
 import { canWrite } from "./text.ts";
 
 const MESSAGES = {
@@ -23,6 +23,9 @@ const MESSAGES = {
     connecting: "Connecting…",
     unreachable: "Provider not found",
     refused: "Refused by the provider",
+    "no-log": "Game log not found",
+    "no-search": "Search a ranked match",
+    "unknown-log": "Game log not readable",
     "invalid-data": "Invalid data",
     incompatible: "Incompatible protocol",
     unplugged: "OFFLINE",
@@ -33,6 +36,9 @@ const MESSAGES = {
     connecting: "Connexion…",
     unreachable: "Fournisseur injoignable",
     refused: "Refusé par le fournisseur",
+    "no-log": "Journal du jeu introuvable",
+    "no-search": "Cherche un match classé",
+    "unknown-log": "Journal du jeu illisible",
     "invalid-data": "Données invalides",
     incompatible: "Protocole incompatible",
     unplugged: "HORS LIGNE",
@@ -177,6 +183,8 @@ export function buildFeedback(display: Display, language: Language = "en"): Feed
     // The condensed page is full: the icon alone fits between the playlist and the record.
     const picture = display.condensed ? smallNotch(sign, 102) : pageNotch(sign, MESSAGES[language][sign], snapshot);
     feedback.link = { enabled: true, value: picture, opacity: 1 };
+  } else if (snapshot.pending && display.condensed) {
+    show("link", condensedBadge());
   }
   const { account, playlist, rank, mmr, session } = snapshot;
   const tint = TIER_COLORS[rank ? tierOf(rank.id) : "unranked"];
@@ -192,7 +200,7 @@ export function buildFeedback(display: Display, language: Language = "en"): Feed
   if (rank) {
     show("glow", glow(tint));
     show("emblem", emblem ?? fallbackEmblem(tint));
-    show("rank", shortName(rank.id), tint);
+    show("rank", (rank.estimated ? "~" : "") + shortName(rank.id), tint);
     if (rank.division !== null) show("division", divisionDots(rank.division));
   }
 

@@ -1,11 +1,11 @@
-# The `rl-mmr` protocol, version 1.2
+# The `rl-mmr` protocol, version 1.3
 
 A provider sends one kind of message: a complete snapshot of what the Infobar must display. There are no partial updates and no commands, so each message replaces the previous one entirely.
 
 ```json
 {
   "protocol": "rl-mmr",
-  "version": "1.2",
+  "version": "1.3",
   "updatedAt": "2026-01-31T18:30:00Z",
   "stale": false,
   "account": "MAIN",
@@ -22,20 +22,24 @@ A provider sends one kind of message: a complete snapshot of what the Infobar mu
 }
 ```
 
+In automatic mode, only `protocol`, `version`, `activity` and `alerts` are read, and the rest can be left out: see [Stream alerts](alerts.md).
+
 ## Fields
 
 | Field | Type | Required | Rule |
 |---|---|---|---|
 | `protocol` | string | yes | Always `rl-mmr` |
-| `version` | string | yes | `major.minor`, currently `1.2` |
+| `version` | string | yes | `major.minor`, currently `1.3` |
 | `account` | string | yes | 1 to 8 characters, displayed as is, no space at either end |
 | `playlist` | string | yes | Same rule as `account` |
 | `mmr` | integer or `null` | yes | 0 to 9999. Send `null` when unknown, never 0 |
 | `rank` | object or `null` | no | See below |
 | `rank.id` | string | with `rank` | One of the 23 standard ids |
 | `rank.division` | integer or `null` | no | 1 to 4. Ignored for `unranked` and `supersonic_legend` |
+| `rank.estimated` | boolean | no | Since 1.3. `true` when you work the rank out from the MMR: a `~` is shown before it |
 | `updatedAt` | string or `null` | no | When the values were read, in UTC (ending in `Z`) |
 | `stale` | boolean | no | `true` when you know the values are outdated |
+| `pending` | boolean | no | Since 1.3. `true` when a match has ended and you do not know its result yet: an orange clock is shown, nothing is dimmed |
 | `session.delta` | integer or `null` | no | Current MMR minus the MMR at the start of the session |
 | `session.lastDelta` | integer or `null` | no | Latest MMR change |
 | `session.wins`, `session.losses` | integer or `null` | no | 0 to 9999 |

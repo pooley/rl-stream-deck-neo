@@ -238,6 +238,27 @@ test("dims old values and signals them when stale or disconnected", () => {
   assert.equal(render(example("full")).link.enabled, false);
 });
 
+test("waits for the result of a match with a badge on the MMR, without a frame", () => {
+  const pending = example("pending");
+  const badge = "#ffb52e";
+  for (const condensed of [false, true]) {
+    const draw = (snapshot: Snapshot, linkLost = false) => buildFeedback({ kind: "snapshot", snapshot, emblem: null, linkLost, condensed });
+    const key = condensed ? "link" : "page-mmr";
+    const feedback = draw(pending);
+    assert.ok(Object.values(feedback).every((item) => !item.enabled || item.opacity === 1), "nothing is dimmed");
+    assert.ok(value(feedback, key)?.includes(badge));
+    assert.equal(feedback.link.enabled, condensed, "no frame");
+    // A real problem comes first.
+    for (const other of [draw({ ...pending, pending: false }), draw({ ...pending, stale: true }), draw(pending, true)]) {
+      assert.ok(!value(other, key)?.includes(badge));
+    }
+  }
+  // It leaves with the MMR when the session shows.
+  const under = { kind: "snapshot", snapshot: pending, emblem: null, linkLost: false } as const;
+  const session = buildFeedback({ kind: "session", elapsed: 5_000, timeLeft: 5_000, under });
+  assert.ok(!JSON.stringify(session).includes(badge));
+});
+
 test("the notch covers neither the account nor the MMR", () => {
   const box = (snapshot: Snapshot, language: "en" | "fr") => {
     const image = value(buildFeedback({ kind: "snapshot", snapshot, emblem: null, linkLost: true }, language), "link") ?? "";

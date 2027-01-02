@@ -18,7 +18,8 @@
     "pack": "npm run build && streamdeck pack com.pooley.rl-stream-deck-neo.sdPlugin --output dist --force && node tools/example-profile.ts",
     "check": "npm run typecheck && npm test && npm run validate",
     "preview": "node tools/preview.ts",
-    "example": "node examples/provider.ts"
+    "example": "node examples/provider.ts",
+    "alerts": "node examples/alerts.ts"
   },
   "devDependencies": {
     "@elgato/cli": "^1.10.7",
