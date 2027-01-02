@@ -2,7 +2,7 @@
   "$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
   "UUID": "com.pooley.rl-stream-deck-neo",
   "Name": "RL MMR Infobar & Stream Tools",
-  "Version": "0.3.0.0",
+  "Version": "0.3.1.0",
   "Author": "ThePooley",
   "Description": "Shows your Rocket League MMR in the Infobar of the Stream Deck Neo, with stream alerts. Optional keys: soundboard through OBS, microphone and requests to your own system. Not affiliated with Psyonix, Epic Games or Elgato.",
   "Category": "RL MMR Infobar & Stream Tools",
