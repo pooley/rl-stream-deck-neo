@@ -101,6 +101,8 @@ The demo is never saved. It ends when you stop it, change the address or restart
 
 Before the first message, the Infobar also says whether the provider cannot be found or answers with an error. Later, a cut of more than three seconds keeps the last MMR on screen, dimmed, under an `OFFLINE` notch. `OUTDATED` instead means that the provider answers, but says that its values are old.
 
+![The dimmed display with the OFFLINE notch, then with the OUTDATED notch](images/infobar-old.png)
+
 ## Secrets
 
 The token is stored in the global settings of the plugin, which are not part of the profiles you export. Prefer `wss://` or `https://` when the provider is not on your computer: otherwise the token travels in clear text.

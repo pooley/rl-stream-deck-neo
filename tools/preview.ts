@@ -69,6 +69,8 @@ function alert(data: Partial<Alert> & Pick<Alert, "type">, elapsed = 2_500): Dis
 
 const gains = [1220, 1229, 1220, 1229, 1238, 1247, 1238, 1247, 1256, 1265, 1256, 1265, 1274];
 const losses = [1996, 1987, 1978, 1960, 1968, 1941, 1932, 1940, 1922, 1905, 1898, 1888];
+/** Between two matches in the automatic mode. */
+const awaited: Partial<Snapshot> = { pending: true, rank: { id: "champion_1", division: 2, estimated: true } };
 const states: Record<string, Display> = {
   "Winning session": display(snapshot("champion_1", 2, "ALT", "3s", gains, 9, 3)),
   "Winning session, second page": session(snapshot("champion_1", 2, "ALT", "3s", gains, 9, 3)),
@@ -91,10 +93,10 @@ const states: Record<string, Display> = {
   "Old values, second page": session(snapshot("supersonic_legend", null, "MAIN", "3s", losses, 12, 18, { stale: true })),
   "Old values, second page coming in": session(snapshot("champion_1", 2, "ALT", "3s", gains, 9, 3, { stale: true }), 400),
   "Old values, condensed": condensed(snapshot("champion_1", 2, "ALT", "3s", gains, 9, 3, { stale: true })),
-  "Result awaited": display(snapshot("champion_1", 2, "ALT", "3s", gains, 9, 3, { pending: true })),
+  "Result awaited": display(snapshot("champion_1", 2, "ALT", "3s", gains, 9, 3, awaited)),
   "Result awaited, longest values": display(snapshot("supersonic_legend", null, "MAIN", "3s", losses, 12, 18, { pending: true })),
   "Result awaited, long name": display(snapshot("unranked", null, "SECONDARY", "snowday", gains, 9, 3, { pending: true })),
-  "Result awaited, condensed": condensed(snapshot("champion_1", 2, "ALT", "3s", gains, 9, 3, { pending: true })),
+  "Result awaited, condensed": condensed(snapshot("champion_1", 2, "ALT", "3s", gains, 9, 3, awaited)),
   "Result awaited, condensed, longest values": condensed(snapshot("supersonic_legend", null, "MAIN", "3s", losses, 12, 18, { pending: true })),
   "Unknown MMR": display({ ...snapshot("unranked", null, "ALT", "1s", [0], 2, 1), mmr: null }),
   "Activity": {
