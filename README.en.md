@@ -49,7 +49,7 @@ You need a Stream Deck Neo, Windows 10 or later and the Stream Deck app 7.6 or l
 To see what it looks like without playing, click **See the demo** in the settings of the action.
 
 <p align="center">
-  <a href="https://youtu.be/PlFMiTQ6EvM"><img src="docs/images/video.jpg" width="560" alt="Demo video on YouTube"></a>
+  <a href="https://youtu.be/PlFMiTQ6EvM"><img src="https://i.ytimg.com/vi/PlFMiTQ6EvM/maxresdefault.jpg" width="560" alt="Demo video on YouTube"></a>
   <br><a href="https://youtu.be/PlFMiTQ6EvM">The plugin on a real Neo, with my own streaming setup (2 min)</a>
 </p>
 
